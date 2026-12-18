@@ -804,6 +804,69 @@
 
     updateCountdown();
     render();
+        // --- Correção dos Menus Inferiores ---
+    function switchBottomTab(tabName, btnEl) {
+      // Atualiza o visual do botão ativo na barra inferior
+      document.querySelectorAll('.bottom-nav button, .nav-item').forEach(b => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+
+      // Seleciona as seções da tela
+      const stats = document.querySelector('.stats-grid');
+      const timer = document.querySelector('.timer-box');
+      const tabs = document.querySelector('.tabs');
+      const search = document.getElementById('search');
+      const modules = document.getElementById('modules-container');
+      const footer = document.querySelector('.footer-actions');
+
+      // Mostra/esconde conforme a aba clicada
+      if (tabName === 'inicio') {
+        if (stats) stats.style.display = 'grid';
+        if (timer) timer.style.display = 'flex';
+        if (tabs) tabs.style.display = 'flex';
+        if (search) search.style.display = 'block';
+        if (modules) modules.style.display = 'block';
+        if (footer) footer.style.display = 'flex';
+        currentFilter = 'all';
+      } else if (tabName === 'edital') {
+        if (stats) stats.style.display = 'none';
+        if (timer) timer.style.display = 'none';
+        if (tabs) tabs.style.display = 'flex';
+        if (search) search.style.display = 'block';
+        if (modules) modules.style.display = 'block';
+        if (footer) footer.style.display = 'none';
+        currentFilter = 'all';
+      } else if (tabName === 'revisoes') {
+        if (stats) stats.style.display = 'none';
+        if (timer) timer.style.display = 'none';
+        if (tabs) tabs.style.display = 'none';
+        if (search) search.style.display = 'block';
+        if (modules) modules.style.display = 'block';
+        if (footer) footer.style.display = 'none';
+        currentFilter = 'pendentes';
+      } else if (tabName === 'ajustes') {
+        if (stats) stats.style.display = 'none';
+        if (timer) timer.style.display = 'none';
+        if (tabs) tabs.style.display = 'none';
+        if (search) search.style.display = 'none';
+        if (modules) modules.style.display = 'none';
+        if (footer) footer.style.display = 'flex';
+      }
+
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Conecta os cliques dos botões da barra inferior automaticamente
+    document.querySelectorAll('.bottom-nav button, .nav-item').forEach((btn) => {
+      btn.addEventListener('click', function () {
+        const txt = this.innerText.toLowerCase();
+        if (txt.includes('início') || txt.includes('inicio')) switchBottomTab('inicio', this);
+        else if (txt.includes('edital')) switchBottomTab('edital', this);
+        else if (txt.includes('revisões') || txt.includes('revisoes')) switchBottomTab('revisoes', this);
+        else if (txt.includes('ajustes')) switchBottomTab('ajustes', this);
+      });
+    });
+
   </script>
 </body>
 </html>
