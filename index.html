@@ -2,92 +2,257 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DPDF Banco de Dados - Controle de Estudos</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DPDF — Banco de Dados</title>
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0f172a" />
   <style>
     :root {
       --bg: #0f172a;
       --card: #1e293b;
+      --card-2: #0b1220;
       --text: #f1f5f9;
       --muted: #94a3b8;
       --accent: #38bdf8;
       --ok: #22c55e;
       --warn: #f59e0b;
+      --danger: #ef4444;
       --border: #334155;
+      --nav-h: 64px;
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; padding: 16px; background: var(--bg); color: var(--text); }
-    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
-    h1 { font-size: 1.25rem; margin: 0; color: var(--accent); }
-    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
-    button {
-      background: var(--card); color: var(--text); border: 1px solid var(--border);
-      padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 0.85rem;
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 16px 16px calc(var(--nav-h) + 24px);
+      background: var(--bg);
+      color: var(--text);
     }
-    button:hover { border-color: var(--accent); }
+    header { margin-bottom: 16px; }
+    h1 { font-size: 1.3rem; margin: 0; color: var(--accent); }
+    .subtitle { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
     .stats {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-      gap: 10px; margin-bottom: 16px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
     }
-    .stat-box { background: var(--card); padding: 12px; border-radius: 10px; border: 1px solid var(--border); }
-    .stat-box span { display: block; font-size: 0.75rem; color: var(--muted); }
-    .stat-box strong { font-size: 1.2rem; color: var(--accent); }
-    .filters { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .stat-box {
+      background: var(--card);
+      padding: 12px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+    }
+    .stat-box span { display: block; font-size: 0.7rem; color: var(--muted); margin-bottom: 4px; }
+    .stat-box strong { font-size: 1.25rem; color: var(--accent); }
+
+    .panel-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .panel-card h2 { font-size: 0.95rem; margin: 0 0 10px; color: var(--text); }
+    .prog-row { margin-bottom: 10px; }
+    .prog-label { display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 4px; color: var(--muted); }
+    .prog-bar { height: 8px; background: var(--bg); border-radius: 99px; overflow: hidden; }
+    .prog-fill { height: 100%; background: var(--accent); border-radius: 99px; transition: width 0.25s; }
+    .prog-fill.warn { background: var(--warn); }
+    .prog-fill.ok { background: var(--ok); }
+
+    .filters { display: flex; gap: 8px; margin-bottom: 14px; }
     select, input[type="text"] {
       background: var(--card); color: var(--text); border: 1px solid var(--border);
-      padding: 8px; border-radius: 8px; font-size: 0.9rem; flex: 1; min-width: 140px;
+      padding: 10px; border-radius: 10px; font-size: 0.9rem; flex: 1; min-width: 0;
     }
+
     .item {
-      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
-      padding: 12px; margin-bottom: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
     }
-    .item-header { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
-    .badge { font-size: 0.72rem; padding: 2px 8px; border-radius: 99px; background: #0ea5e922; color: var(--accent); }
+    .item-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .badge { font-size: 0.72rem; padding: 3px 8px; border-radius: 99px; background: #0ea5e922; color: var(--accent); font-weight: 600; }
     .badge.basico { background: #f59e0b22; color: var(--warn); }
-    .title { font-size: 0.95rem; font-weight: 600; margin: 4px 0 10px; }
-    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; font-size: 0.85rem; }
-    label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+    .sem-tag { font-size: 0.75rem; color: var(--muted); }
+    .title { font-size: 0.95rem; font-weight: 600; margin: 4px 0 10px; line-height: 1.3; }
+    .checks { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 10px; font-size: 0.85rem; }
+    .nums { display: flex; align-items: center; gap: 10px; font-size: 0.85rem; }
+    label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+    input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent); }
     input[type="number"] {
-      width: 68px; background: var(--bg); color: var(--text); border: 1px solid var(--border);
-      padding: 4px 6px; border-radius: 6px;
+      width: 64px; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      padding: 5px 6px; border-radius: 8px; font-size: 0.9rem;
     }
     .pct { font-weight: 700; color: var(--ok); margin-left: auto; }
+
+    .btn-block {
+      width: 100%;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+    .btn-block.primary { background: #0284c7; border-color: #0284c7; }
+    .btn-block.danger { color: #fca5a5; border-color: #7f1d1d; }
+
+    .week-chips {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+    }
+    .chip {
+      background: var(--card);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 7px 14px;
+      border-radius: 99px;
+      font-size: 0.82rem;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .chip.active { background: var(--accent); color: #0f172a; border-color: var(--accent); font-weight: 700; }
+
+    /* Menu Inferior Fixo */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: var(--nav-h);
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      z-index: 100;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-size: 0.72rem;
+      cursor: pointer;
+    }
+    .nav-btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; }
+    .nav-btn.active { color: var(--accent); font-weight: 600; }
   </style>
 </head>
 <body>
   <header>
-    <div>
-      <h1>DPDF — Banco de Dados</h1>
-      <small id="saveStatus" style="color: var(--muted);">Salvo localmente no dispositivo</small>
-    </div>
-    <div class="actions">
-      <button onclick="exportarJSON()">Exportar Backup</button>
-      <button onclick="document.getElementById('importFile').click()">Importar Backup</button>
-      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importarJSON(event)" />
-    </div>
+    <h1>DPDF — Banco de Dados</h1>
+    <div class="subtitle" id="saveStatus">Salvo localmente no dispositivo</div>
   </header>
 
-  <div class="stats">
-    <div class="stat-box"><span>Progresso Teoria</span><strong id="stTeoria">0%</strong></div>
-    <div class="stat-box"><span>Questões Feitas</span><strong id="stQuestoes">0</strong></div>
-    <div class="stat-box"><span>Taxa de Acerto</span><strong id="stAcerto">0%</strong></div>
-  </div>
+  <!-- ABA 1: PAINEL -->
+  <section id="view-painel" class="view active">
+    <div class="stats">
+      <div class="stat-box"><span>Progresso Teoria</span><strong id="stTeoria">0%</strong></div>
+      <div class="stat-box"><span>Questões Feitas</span><strong id="stQuestoes">0</strong></div>
+      <div class="stat-box"><span>Taxa de Acerto</span><strong id="stAcerto">0%</strong></div>
+    </div>
 
-  <div class="filters">
-    <select id="filtroBloco" onchange="render()">
-      <option value="Todos">Todos os blocos</option>
-      <option value="Conhecimentos Básicos">Conhecimentos Básicos</option>
-      <option value="Conhecimentos Específicos">Conhecimentos Específicos</option>
-    </select>
-    <input type="text" id="busca" placeholder="Buscar tópico..." oninput="render()" />
-  </div>
+    <div class="panel-card">
+      <h2>Reta Final — Prova DPDF</h2>
+      <div class="prog-row">
+        <div class="prog-label"><span>Data da prova</span><strong style="color:var(--text)">21/02/2027</strong></div>
+        <div class="prog-label"><span>Dias restantes</span><strong id="diasRestantes" style="color:var(--accent)">-</strong></div>
+      </div>
+    </div>
 
-  <div id="lista"></div>
+    <div class="panel-card">
+      <h2>Progresso por Bloco</h2>
+      <div class="prog-row">
+        <div class="prog-label"><span>Conhecimentos Básicos</span><span id="lblBasico">0%</span></div>
+        <div class="prog-bar"><div class="prog-fill warn" id="barBasico" style="width:0%"></div></div>
+      </div>
+      <div class="prog-row">
+        <div class="prog-label"><span>Conhecimentos Específicos (Peso 2)</span><span id="lblEspec">0%</span></div>
+        <div class="prog-bar"><div class="prog-fill" id="barEspec" style="width:0%"></div></div>
+      </div>
+      <div class="prog-row" style="margin-bottom:0">
+        <div class="prog-label"><span>Revisão 7 dias concluída</span><span id="lblRev1">0%</span></div>
+        <div class="prog-bar"><div class="prog-fill ok" id="barRev1" style="width:0%"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABA 2: EDITAL -->
+  <section id="view-edital" class="view">
+    <div class="filters">
+      <select id="filtroBloco" onchange="renderEdital()">
+        <option value="Todos">Todos os blocos</option>
+        <option value="Conhecimentos Básicos">Básicos</option>
+        <option value="Conhecimentos Específicos">Específicos</option>
+      </select>
+      <input type="text" id="busca" placeholder="Buscar tópico..." oninput="renderEdital()" />
+    </div>
+    <div id="listaEdital"></div>
+  </section>
+
+  <!-- ABA 3: SEMANAS -->
+  <section id="view-semanas" class="view">
+    <div class="week-chips" id="weekChips"></div>
+    <div id="listaSemana"></div>
+  </section>
+
+  <!-- ABA 4: BACKUP -->
+  <section id="view-backup" class="view">
+    <div class="panel-card">
+      <h2>Seus Dados</h2>
+      <p style="font-size:0.85rem; color:var(--muted); margin-top:0;">
+        Tudo o que você marca fica salvo automaticamente neste celular. Use os botões abaixo para guardar uma cópia de segurança.
+      </p>
+      <button class="btn-block primary" onclick="exportarJSON()">Exportar Backup (JSON)</button>
+      <button class="btn-block" onclick="document.getElementById('importFile').click()">Importar Backup (JSON)</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importarJSON(event)" />
+      <button class="btn-block danger" onclick="zerarDados()">Zerar todo o progresso</button>
+    </div>
+  </section>
+
+  <!-- MENU INFERIOR FIXO -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="mudarAba('painel', this)">
+      <svg viewBox="0 0 24 24"><path d="M3 12l9-9 9 9"/><path d="M9 21V9h6v12"/></svg>
+      <span>Painel</span>
+    </button>
+    <button class="nav-btn" onclick="mudarAba('edital', this)">
+      <svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
+      <span>Edital</span>
+    </button>
+    <button class="nav-btn" onclick="mudarAba('semanas', this)">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+      <span>Semanas</span>
+    </button>
+    <button class="nav-btn" onclick="mudarAba('backup', this)">
+      <svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg>
+      <span>Backup</span>
+    </button>
+  </nav>
 
   <script>
     const STORAGE_KEY = "dpdf_bd_controle_v1";
+    const SEMANAS = ["Sem 1", "Sem 2", "Sem 3", "Sem 4", "Sem 5", "Sem 6", "Sem 7", "Sem 8"];
+    let semanaAtiva = "Sem 1";
 
     const DADOS_INICIAIS = [
       { id: 1, bloco: "Conhecimentos Básicos", disc: "Língua Portuguesa", sem: "Sem 1", topico: "Compreensão e interpretação de textos; tipologia textual", t: false, r1: false, r2: false, q: 0, c: 0 },
@@ -121,6 +286,91 @@
       { id: 28, bloco: "Conhecimentos Específicos", disc: "Segurança e LGPD", sem: "Sem 7", topico: "RBAC, TDE, TLS, Data Masking, SQL Injection e LGPD", t: false, r1: false, r2: false, q: 0, c: 0 },
       { id: 29, bloco: "Conhecimentos Específicos", disc: "Arquitetura e Integração", sem: "Sem 7", topico: "APIs REST, microsserviços e integração/migração de dados", t: false, r1: false, r2: false, q: 0, c: 0 },
       { id: 30, bloco: "Conhecimentos Específicos", disc: "Governança e Gestão de TI", sem: "Sem 8", topico: "COBIT 2019, ITIL v4, PMBOK e Ágil (Scrum/Kanban)", t: false, r1: false, r2: false, q: 0, c: 0 },
+      { id: 31, bloco: "Conhecimentos Específicos", disc: "Contratações de TI", sem: "Sem 8", topico: "IN SGD/ME nº 94/2022 e Lei nº 14.133/2021", t: false, r1: false, r2: false, q: 0, c: 0 }
+    ];
+
+    let dados = JSON.parse(localStorage.getItem(STORAGE_KEY)) || DADOS_INICIAIS;
+
+    function mudarAba(nome, btn) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById("view-" + nome).classList.add("active");
+      btn.classList.add("active");
+      if (nome === "edital") renderEdital();
+      if (nome === "semanas") renderSemanas();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function salvar() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(dados));
+      const now = new Date().toLocaleTimeString("pt-BR");
+      document.getElementById("saveStatus").textContent = "Salvo automaticamente às " + now;
+      atualizarPainel();
+    }
+
+    function atualizarCampo(id, campo, valor) {
+      const item = dados.find(d => d.id === id);
+      if (!item) return;
+      item[campo] = valor;
+      if (campo === "c" && item.c > item.q) item.q = item.c;
+      salvar();
+      renderEdital();
+      renderSemanas();
+    }
+
+    function atualizarPainel() {
+      const total = dados.length;
+      const feitos = dados.filter(d => d.t).length;
+      const q = dados.reduce((acc, d) => acc + (Number(d.q) || 0), 0);
+      const c = dados.reduce((acc, d) => acc + (Number(d.c) || 0), 0);
+      document.getElementById("stTeoria").textContent = Math.round((feitos / total) * 100) + "%";
+      document.getElementById("stQuestoes").textContent = q;
+      document.getElementById("stAcerto").textContent = q > 0 ? Math.round((c / q) * 100) + "%" : "0%";
+
+      const basicos = dados.filter(d => d.bloco === "Conhecimentos Básicos");
+      const espec = dados.filter(d => d.bloco === "Conhecimentos Específicos");
+      const pBas = Math.round((basicos.filter(d => d.t).length / basicos.length) * 100);
+      const pEsp = Math.round((espec.filter(d => d.t).length / espec.length) * 100);
+      const pRev1 = Math.round((dados.filter(d => d.r1).length / total) * 100);
+
+      document.getElementById("lblBasico").textContent = pBas + "%";
+      document.getElementById("barBasico").style.width = pBas + "%";
+      document.getElementById("lblEspec").textContent = pEsp + "%";
+      document.getElementById("barEspec").style.width = pEsp + "%";
+      document.getElementById("lblRev1").textContent = pRev1 + "%";
+      document.getElementById("barRev1").style.width = pRev1 + "%";
+
+      const hoje = new Date();
+      const prova = new Date("2027-02-21T09:00:00");
+      const diff = Math.max(0, Math.ceil((prova - hoje) / (1000 * 60 * 60 * 24)));
+      document.getElementById("diasRestantes").textContent = diff + " dias";
+    }
+
+    function criarCard(d) {
+      const pct = d.q > 0 ? Math.round((d.c / d.q) * 100) + "%" : "0%";
+      const el = document.createElement("div");
+      el.className = "item";
+      el.innerHTML = `
+        <div class="item-header">
+          <span class="badge ${d.bloco.includes('Básicos') ? 'basico' : ''}">${d.disc}</span>
+          <span class="sem-tag">${d.sem}</span>
+        </div>
+        <div class="title">${d.topico}</div>
+        <div class="checks">
+          <label><input type="checkbox" ${d.t ? "checked" : ""} onchange="atualizarCampo(${d.id}, 't', this.checked)"> Teoria</label>
+          <label><input type="checkbox" ${d.r1 ? "checked" : ""} onchange="atualizarCampo(${d.id}, 'r1', this.checked)"> Rev 7d</label>
+          <label><input type="checkbox" ${d.r2 ? "checked" : ""} onchange="atualizarCampo(${d.id}, 'r2', this.checked)"> Rev 30d</label>
+        </div>
+        <div class="nums">
+          <label>Feitas: <input type="number" min="0" value="${d.q}" onchange="atualizarCampo(${d.id}, 'q', Number(this.value))"></label>
+          <label>Certas: <input type="number" min="0" value="${d.c}" onchange="atualizarCampo(${d.id}, 'c', Number(this.value))"></label>
+          <span class="pct">${pct}</span>
+        </div>
+      `;
+      return el;
+    }
+
+    function r},
       { id: 31, bloco: "Conhecimentos Específicos", disc: "Contratações de TI", sem: "Sem 8", topico: "IN SGD/ME nº 94/2022 e Lei nº 14.133/2021", t: false, r1: false, r2: false, q: 0, c: 0 }
     ];
 
