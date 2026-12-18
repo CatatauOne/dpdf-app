@@ -1,0 +1,466 @@
+```html
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>App de Estudos DPDF - Banco de Dados</title>
+  <!-- Estilização customizada em tema escuro (dark mode) -->
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-hover: #273549;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 80px; }
+    header {
+      background: #0b1120;
+      padding: 16px;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .header-top { display: flex; justify-content: space-between; align-items: center; }
+    h1 { font-size: 1.1rem; font-weight: 700; }
+    .badge { background: var(--primary); color: #fff; font-size: 0.72rem; padding: 3px 8px; border-radius: 999px; font-weight: 600; }
+    .subtitle { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+    .container { max-width: 900px; margin: 0 auto; padding: 12px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (min-width: 640px) { .stats-grid { grid-template-columns: repeat(4, 1fr); } }
+    .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .stat-label { font-size: 0.72rem; color: var(--muted); }
+    .stat-value { font-size: 1.25rem; font-weight: 700; margin-top: 4px; }
+    .progress-bar-bg { background: #0f172a; border-radius: 999px; height: 8px; overflow: hidden; margin-top: 8px; }
+    .progress-bar-fill { background: var(--success); height: 100%; width: 0%; transition: width 0.3s; }
+    .timer-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .timer-display { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .btn-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      background: var(--primary);
+      transition: opacity 0.2s;
+    }
+    button:hover { opacity: 0.9; }
+    button.secondary { background: #334155; }
+    button.success { background: var(--success); }
+    button.danger { background: var(--danger); }
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; overflow-x: auto; padding-bottom: 4px; }
+    .tab { background: var(--card); border: 1px solid var(--border); color: var(--muted); padding: 8px 14px; border-radius: 8px; white-space: nowrap; }
+    .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .search-box {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      margin-bottom: 12px;
+      font-size: 0.88rem;
+    }
+    .module-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+    .module-header {
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      background: #172033;
+    }
+    .module-title { font-size: 0.9rem; font-weight: 700; }
+    .module-meta { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+    .module-body { display: none; padding: 8px 12px; border-top: 1px solid var(--border); }
+    .module-card.open .module-body { display: block; }
+    .topic-item {
+      padding: 10px 0;
+      border-bottom: 1px solid #263244;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .topic-item:last-child { border-bottom: none; }
+    .topic-row { display: flex; align-items: flex-start; gap: 10px; }
+    .topic-row input[type="checkbox"] { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--success); flex-shrink: 0; }
+    .topic-text { font-size: 0.84rem; line-height: 1.35; flex: 1; }
+    .topic-text.done { text-decoration: line-through; color: var(--muted); }
+    .topic-controls { display: flex; flex-wrap: wrap; gap: 6px; padding-left: 28px; align-items: center; }
+    .pill-btn {
+      font-size: 0.7rem;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: #0f172a;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .pill-btn.active { background: var(--warning); color: #000; border-color: var(--warning); }
+    .q-input {
+      width: 52px;
+      padding: 3px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.72rem;
+      text-align: center;
+    }
+    .q-label { font-size: 0.7rem; color: var(--muted); }
+    .footer-actions { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+
+    /* Custom Modal / Toast (substitui alert/confirm) */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 17, 32, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      padding: 16px;
+    }
+    .modal-overlay.show { display: flex; }
+    .modal-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      max-width: 360px;
+      width: 100%;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.4);
+    }
+    .modal-message { font-size: 0.9rem; line-height: 1.45; margin-bottom: 16px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0b1120;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      z-index: 1000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+    }
+    .toast.show { opacity: 1; }
+
+    /* Barra de navegação inferior fixa (estilo APK) */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 64px;
+      background: #0b1120;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      z-index: 200;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .nav-item {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      flex: 1;
+      height: 100%;
+      border-radius: 0;
+    }
+    .nav-item.active {
+      color: var(--primary);
+    }
+    .nav-item svg {
+      width: 22px;
+      height: 22px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <!-- Cabeçalho fixo com contagem regressiva -->
+  <header>
+    <div class="header-top">
+      <h1>DPDF • Banco de Dados</h1>
+      <span class="badge" id="countdown">-- dias</span>
+    </div>
+    <div class="subtitle">Edital nº 1/2026 (Instituto ACCESS) • Prova: 21/02/2027 • Meta: 2h/dia</div>
+  </header>
+
+  <div class="container">
+    <!-- Seção: Dashboard & Cronômetro (Visível em Início) -->
+    <div id="section-home">
+      <!-- Cards de estatísticas -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Progresso do Edital</div>
+          <div class="stat-value" id="stat-progress">0%</div>
+          <div class="progress-bar-bg"><div class="progress-bar-fill" id="progress-fill"></div></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Tópicos Concluídos</div>
+          <div class="stat-value" id="stat-topics">0 / 0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Rendimento em Questões</div>
+          <div class="stat-value" id="stat-accuracy">0%</div>
+          <div class="stat-label" id="stat-qcount">0 acertos / 0 feitas</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Horas Líquidas Hoje</div>
+          <div class="stat-value" id="stat-hours">0h 00m</div>
+          <div class="stat-label">Meta: 2h 00m</div>
+        </div>
+      </div>
+
+      <!-- Cronômetro de estudo -->
+      <div class="timer-box">
+        <div>
+          <div class="stat-label">Cronômetro de Estudo</div>
+          <div class="timer-display" id="timer">00:00:00</div>
+        </div>
+        <div class="btn-group">
+          <button id="btn-start" onclick="startTimer()">Iniciar</button>
+          <button class="secondary" onclick="pauseTimer()">Pausar</button>
+          <button class="success" onclick="saveTimer()">Salvar Tempo</button>
+          <button class="danger" onclick="resetTimer()">Zerar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Seção: Edital Verticalizado -->
+    <div id="section-edital">
+      <!-- Abas de filtro -->
+      <div class="tabs">
+        <button class="tab active" onclick="setFilter('all', this)">Todos (16 módulos)</button>
+        <button class="tab" onclick="setFilter('especificos', this)">Específicos (49q • Peso 2)</button>
+        <button class="tab" onclick="setFilter('basicos', this)">Básicos (21q • Peso 1)</button>
+        <button class="tab" onclick="setFilter('pendentes', this)">Só Pendentes</button>
+      </div>
+
+      <!-- Campo de busca -->
+      <input type="text" class="search-box" id="search" placeholder="Buscar tópico no edital (ex: SQL, LGPD, ITIL, Maria da Penha)..." oninput="render()" />
+
+      <!-- Container dos módulos -->
+      <div id="modules-container"></div>
+    </div>
+
+    <!-- Seção: Ajustes / Backup -->
+    <div id="section-settings" class="hidden">
+      <div class="stat-card">
+        <div class="module-title" style="margin-bottom: 6px;">Backup e Dados Offline</div>
+        <div class="stat-label" style="margin-bottom: 14px;">Todos os seus dados são salvos automaticamente no navegador. Exporte um arquivo JSON para guardar ou transferir para outro aparelho.</div>
+        <div class="footer-actions" style="margin-top: 0;">
+          <button class="secondary" onclick="exportData()">Exportar Backup JSON</button>
+          <button class="secondary" onclick="document.getElementById('importFile').click()">Importar Backup</button>
+          <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)" />
+          <button class="danger" onclick="clearAll()">Resetar Tudo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Barra de navegação inferior fixa -->
+  <nav class="bottom-nav" aria-label="Navegação Principal">
+    <button class="nav-item active" id="nav-home" onclick="switchView('home', this)">
+      <svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z"/></svg>
+      <span>Início</span>
+    </button>
+    <button class="nav-item" id="nav-edital" onclick="switchView('edital', this)">
+      <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+      <span>Edital</span>
+    </button>
+    <button class="nav-item" id="nav-revisoes" onclick="switchView('revisoes', this)">
+      <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+      <span>Revisões</span>
+    </button>
+    <button class="nav-item" id="nav-settings" onclick="switchView('settings', this)">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Ajustes</span>
+    </button>
+  </nav>
+
+  <!-- Modal de confirmação customizado -->
+  <div class="modal-overlay" id="confirmModal">
+    <div class="modal-box">
+      <div class="modal-message" id="confirmMessage"></div>
+      <div class="modal-actions">
+        <button class="secondary" onclick="closeConfirmModal()">Cancelar</button>
+        <button class="danger" id="confirmOkBtn">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notificação Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // Conteúdo programático completo do Edital nº 1/2026 - DPDF (Banco de Dados)
+    const SYLLABUS = [
+      // CONHECIMENTOS BÁSICOS (21 questões, peso 1 = 21 pts)
+      {
+        id: "b1", group: "basicos", title: "Língua Portuguesa", info: "5 questões • Peso 1 (5,0 pts)",
+        topics: [
+          "1 Compreensão e interpretação de textos de gêneros variados.",
+          "2 Reconhecimento de tipos e gêneros textuais.",
+          "3 Domínio da ortografia oficial.",
+          "4.1 Emprego de elementos de referenciação, substituição, repetição e conectores.",
+          "4.2 Emprego de tempos e modos verbais.",
+          "5.1 Emprego das classes de palavras.",
+          "5.2 Relações de coordenação entre orações e termos da oração.",
+          "5.3 Relações de subordinação entre orações e termos da oração.",
+          "5.4 Emprego dos sinais de pontuação.",
+          "5.5 Concordância verbal e nominal.",
+          "5.6 Regência verbal e nominal.",
+          "5.7 Emprego do sinal indicativo de crase.",
+          "5.8 Colocação dos pronomes átonos.",
+          "6.1 Significação das palavras.",
+          "6.2 Substituição de palavras ou de trechos de texto.",
+          "6.3 Reorganização da estrutura de orações e de períodos do texto.",
+          "6.4 Reescrita de textos de diferentes gêneros e níveis de formalidade."
+        ]
+      },
+      {
+        id: "b2", group: "basicos", title: "LODF e LC Distrital nº 828/2010", info: "4 questões • Peso 1 (4,0 pts)",
+        topics: [
+          "1.1 Organização do Distrito Federal (LODF).",
+          "1.2 Organização dos poderes (LODF).",
+          "1.3 Administração pública (LODF).",
+          "1.4 Das funções essenciais à justiça: arts. 114 a 116 da LODF (Da Defensoria Pública).",
+          "2.1 LC 828/2010: Princípios institucionais e funções da DPDF.",
+          "2.2 LC 828/2010: Estrutura orgânica.",
+          "2.3 LC 828/2010: Assistência jurídica integral e gratuita: destinatários, direitos e atuação."
+        ]
+      },
+      {
+        id: "b3", group: "basicos", title: "Regime Jurídico dos Servidores do DF (LC 840/2011)", info: "3 questões • Peso 1 (3,0 pts)",
+        topics: [
+          "1.1 Carreiras, regime e jornada de trabalho.",
+          "1.2 Direitos.",
+          "1.3 Deveres.",
+          "1.4 Regime disciplinar."
+        ]
+      },
+      {
+        id: "b4", group: "basicos", title: "Conhecimentos do DF e Política para Mulheres", info: "2 questões • Peso 1 (2,0 pts)",
+        topics: [
+          "1 Realidade étnica, social, histórica, geográfica, cultural, política e econômica do DF e RIDE (LC 94/1998 e Dec. 7.469/2011).",
+          "2 Plano Distrital de Política para Mulheres.",
+          "3 Lei Distrital nº 7.462/2024: políticas de proteção à mulher e igualdade de gênero no DF."
+        ]
+      },
+      {
+        id: "b5", group: "basicos", title: "Lei Maria da Penha (Lei nº 11.340/2006)", info: "3 questões • Peso 1 (3,0 pts)",
+        topics: [
+          "1.1 Disposições preliminares; conceito e formas de violência doméstica e familiar.",
+          "1.2 Assistência à mulher em situação de violência doméstica e familiar.",
+          "1.3 Atendimento pela autoridade policial.",
+          "1.4 Medidas protetivas de urgência.",
+          "1.5 Atuação do Ministério Público e da Defensoria Pública; assistência judiciária.",
+          "1.6 Equipe de atendimento multidisciplinar.",
+          "1.7 Disposições finais."
+        ]
+      },
+      {
+        id: "b6", group: "basicos", title: "Noções de Informática", info: "2 questões • Peso 1 (2,0 pts)",
+        topics: [
+          "1 Sistemas operacionais e ambiente de trabalho.",
+          "2 Edição de textos, planilhas e apresentações.",
+          "3 Navegadores e correio eletrônico.",
+          "4 Organização e gerenciamento de arquivos.",
+          "5 Segurança da informação: backup, códigos maliciosos e phishing.",
+          "6 Processo administrativo eletrônico e assinatura eletrônica.",
+          "7 Noções básicas da LGPD (Lei nº 13.709/2018)."
+        ]
+      },
+      {
+        id: "b7", group: "basicos", title: "Noções de Primeiros Socorros", info: "2 questões • Peso 1 (2,0 pts)",
+        topics: [
+          "1 Princípios básicos e procedimentos iniciais em emergências.",
+          "2 Avaliação e segurança da vítima.",
+          "3 Suporte básico de vida.",
+          "4 Desmaios, engasgos, hemorragias, ferimentos, queimaduras, fraturas, convulsões, intoxicações e acidentes.",
+          "5 Acionamento dos serviços de emergência."
+        ]
+      },
+
+      // CONHECIMENTOS ESPECÍFICOS - BANCO DE DADOS (49 questões, peso 2 = 98 pts)
+      {
+        id: "e1", group: "especificos", title: "Fundamentos e Linguagens de Bancos de Dados", info: "5 questões • Peso 2 (10,0 pts)",
+        topics: [
+          "1.1 Conceitos, características e arquitetura de bancos de dados.",
+          "1.2 Modelos de dados: conceitual, lógico e físico.",
+          "1.3 Modelo entidade-relacionamento (MER).",
+          "1.4 Modelo relacional.",
+          "1.5 Normalização e desnormalização.",
+          "1.6 Integridade referencial e restrições de integridade.",
+          "2.1 SQL: Linguagem de definição de dados (DDL).",
+          "2.2 SQL: Linguagem de manipulação de dados (DML).",
+          "2.3 SQL: Linguagem de controle de dados (DCL).",
+          "2.4 SQL: Linguagem de controle de transações (TCL).",
+          "2.5 Consultas, junções, subconsultas, funções, procedimentos armazenados, gatilhos e visões.",
+          "3.1 Transações: Propriedades ACID.",
+          "3.2 Níveis de isolamento.",
+          "3.3 Bloqueios e controle de concorrência.",
+          "3.4 Deadlocks: identificação, prevenção e tratamento.",
+          "3.5 Recuperação de transações."
+        ]
+      },
+      {
+        id: "e2", group: "especificos", title: "Administração e Segurança de Bancos de Dados", info: "6 questões • Peso 2 (12,0 pts)",
+        topics: [
+          "1.1 SGBDs: Arquitetura e componentes.",
+          "1.2 Instalação, configuração, administração, monitoramento e manutenção de SGBDs.",
+          "1.3 Gerenciamento de instâncias, bancos de dados, arquivos de dados e de log.",
+          "1.4 Gerenciamento de memória, processamento, armazenamento e I/O.",
+          "1.5 Atualizações, patches, releases, upgrades e downgrades.",
+          "2.1 Estruturas de armazenamento: Arquivos de dados e de log.",
+          "2.2 Índices: conceitos, tipos, criação, manutenção e utilizaç
