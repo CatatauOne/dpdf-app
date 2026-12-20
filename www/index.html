@@ -1,3 +1,15 @@
+
+
+
+
+Denilson Lima Mendes
+Plus
+
+
+index
+
+Exportar
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -112,7 +124,19 @@ button.danger{background:rgba(240,138,138,.12);color:var(--rose);border-color:rg
 .nav-item svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .hidden{display:none!important}
 @media(max-width:380px){.hero{flex-direction:column;text-align:center}}
-</style>
+
+    .sim-toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:10px 0 12px; }
+    .sim-search { flex:1 1 220px; padding:8px 12px; border-radius:10px; border:1px solid var(--border,#334155); background:var(--card,#0f172a); color:var(--text,#f8fafc); font-size:14px; }
+    .sim-badge { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600; }
+    .sim-badge.ok { background:rgba(34,197,94,.16); color:#4ade80; border:1px solid rgba(34,197,94,.35); }
+    .sim-badge.err { background:rgba(239,68,68,.16); color:#f87171; border:1px solid rgba(239,68,68,.35); }
+    .sim-badge.pend { background:rgba(148,163,184,.16); color:#cbd5e1; border:1px solid rgba(148,163,184,.3); }
+    .sim-badge.warn { background:rgba(245,158,11,.16); color:#fbbf24; border:1px solid rgba(245,158,11,.35); }
+    .file-banner { display:none; padding:12px 14px; border-radius:12px; border:1px solid rgba(245,158,11,.45); background:rgba(245,158,11,.12); color:#fde68a; margin-bottom:14px; font-size:13px; }
+    .file-banner.show { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; }
+    .sim-shortcuts { font-size:12px; color:#94a3b8; margin-top:10px; }
+
+  </style>
 </head>
 <body>
 <header>
@@ -183,7 +207,7 @@ button.danger{background:rgba(240,138,138,.12);color:var(--rose);border-color:rg
       <img id="sim-img" class="sim-img hidden" alt="Figura da questão" />
       <div class="sim-alts" id="sim-alternativas"></div>
       <div class="sim-fb hidden" id="sim-feedback"></div>
-      <div class="sim-actions">
+      <div class="sim-toolbar"><input type="search" id="sim-busca" class="sim-search" placeholder="Buscar por palavra-chave, banca, órgão ou ID..."><button class="btn" type="button" id="sim-btn-embaralhar">Embaralhar</button><button class="btn" type="button" id="sim-btn-erros">Revisar erros</button></div><div id="sim-status-row" style="margin-bottom:8px;"></div><div class="sim-actions">
         <button id="sim-btn-responder" onclick="responderSimulado()">Responder</button>
         <button class="secondary" onclick="proximaQuestao()">Próxima</button>
       </div>
@@ -671,15 +695,63 @@ function clearAll() {
 // ===== Simulado =====
 let simQuestoes = [], simFiltradas = [], simIndex = 0, simSelecionada = null, simRespondeu = false;
 
+function carregarBancoQuestoes(lista) {
+  simQuestoes = Array.isArray(lista) ? lista : [];
+  if (!state.simRespostas || typeof state.simRespostas !== "object") state.simRespostas = {};
+  const banner = $("file-protocol-banner");
+  if (banner) banner.classList.remove("show");
+  preencherFiltrosSimulado();
+  aplicarFiltrosSimulado();
+  renderSimStats();
+}
+
 async function initSimulado() {
+  const fileInput = $("sim-file-input");
+  if (fileInput) {
+    fileInput.onchange = async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      try {
+        const parsed = JSON.parse(await f.text());
+        carregarBancoQuestoes(parsed);
+        toast("Banco de questões carregado com sucesso!");
+      } catch {
+        toast("JSON inválido.");
+      }
+    };
+  }
+  const btnShuf = $("sim-btn-embaralhar");
+  if (btnShuf) {
+    btnShuf.onclick = () => {
+      for (let i = simFiltradas.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [simFiltradas[i], simFiltradas[j]] = [simFiltradas[j], simFiltradas[i]];
+      }
+      simIndex = 0;
+      renderQuestao();
+      toast("Questões embaralhadas.");
+    };
+  }
+  const btnErr = $("sim-btn-erros");
+  if (btnErr) {
+    btnErr.onclick = () => {
+      const sel = $("sim-filtro-status");
+      if (sel) sel.value = "err";
+      aplicarFiltrosSimulado();
+    };
+  }
+  const busca = $("sim-busca");
+  if (busca) busca.oninput = () => aplicarFiltrosSimulado();
+
   try {
-    const res = await fetch("questoes.json");
+    const res = await fetch("questoes.json", { cache: "no-store" });
     if (!res.ok) throw new Error(res.status);
-    simQuestoes = await res.json();
-    preencherFiltrosSimulado();
-    aplicarFiltrosSimulado();
+    const parsed = await res.json();
+    carregarBancoQuestoes(parsed);
   } catch {
-    $("sim-enunciado").textContent = "Erro ao carregar questoes.json. Verifique se o arquivo está na pasta www/ (ao lado do index.html) e se o app está rodando por um servidor, não por file://.";
+    const banner = $("file-protocol-banner");
+    if (banner) banner.classList.add("show");
+    $("sim-enunciado").textContent = "Para rodar no navegador via file://, clique em 'Selecionar questoes.json' acima — ou inicie um servidor local (ex.: python -m http.server 8080).";
   }
 }
 
@@ -694,8 +766,24 @@ function preencherFiltrosSimulado() {
 }
 
 function aplicarFiltrosSimulado() {
-  const aula = $("sim-filtro-aula").value, banca = $("sim-filtro-banca").value;
-  simFiltradas = simQuestoes.filter(q => (aula === "todas" || q.aula === aula) && (banca === "todas" || q.banca === banca));
+  const aula = $("sim-filtro-aula") ? $("sim-filtro-aula").value : "todas";
+  const banca = $("sim-filtro-banca") ? $("sim-filtro-banca").value : "todas";
+  const status = $("sim-filtro-status") ? $("sim-filtro-status").value : "todas";
+  const termo = ($("sim-busca") ? $("sim-busca").value : "").trim().toLowerCase();
+  const mapa = (state && state.simRespostas) || {};
+
+  simFiltradas = simQuestoes.filter((q, idx) => {
+    if (aula !== "todas" && q.aula !== aula) return false;
+    if (banca !== "todas" && q.banca !== banca) return false;
+    const key = q.id || String(idx);
+    const st = mapa[key] || "pend";
+    if (status !== "todas" && st !== status) return false;
+    if (termo) {
+      const hay = [q.id, q.banca, q.orgao, q.aula, q.enunciado, q.comentario].filter(Boolean).join(" ").toLowerCase();
+      if (!hay.includes(termo)) return false;
+    }
+    return true;
+  });
   simIndex = 0;
   renderQuestao();
 }
@@ -774,6 +862,16 @@ updateCountdown();
 saveState();            // grava a migração, se houver
 switchView("home", $("nav-home"));
 initSimulado();
+</script>
+<script>
+document.addEventListener("keydown", (e) => {
+  const simSec = document.getElementById("section-simulado");
+  if (!simSec || simSec.style.display === "none") return;
+  if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+  const k = e.key.toLowerCase();
+  if (k === "arrowright") { if (typeof proximaQuestao === "function") proximaQuestao(); }
+  else if (k === "arrowleft") { if (typeof anteriorQuestao === "function") anteriorQuestao(); }
+});
 </script>
 </body>
 </html>
