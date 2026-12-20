@@ -1,873 +1,779 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>App de Estudos DPDF - Banco de Dados</title>
-  <!-- Estilização customizada em tema escuro (dark mode) -->
-  <style>
-    :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --card-hover: #273549;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --primary: #3b82f6;
-      --success: #10b981;
-      --warning: #f59e0b;
-      --danger: #ef4444;
-      --border: #334155;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding-bottom: 80px; }
-    header {
-      background: #0b1120;
-      padding: 16px;
-      border-bottom: 1px solid var(--border);
-      position: sticky;
-      top: 0;
-      z-index: 100;
-    }
-    .header-top { display: flex; justify-content: space-between; align-items: center; }
-    h1 { font-size: 1.1rem; font-weight: 700; }
-    .badge { background: var(--primary); color: #fff; font-size: 0.72rem; padding: 3px 8px; border-radius: 999px; font-weight: 600; }
-    .subtitle { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
-    .container { max-width: 900px; margin: 0 auto; padding: 12px; }
-    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
-    @media (min-width: 640px) { .stats-grid { grid-template-columns: repeat(4, 1fr); } }
-    .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
-    .stat-label { font-size: 0.72rem; color: var(--muted); }
-    .stat-value { font-size: 1.25rem; font-weight: 700; margin-top: 4px; }
-    .progress-bar-bg { background: #0f172a; border-radius: 999px; height: 8px; overflow: hidden; margin-top: 8px; }
-    .progress-bar-fill { background: var(--success); height: 100%; width: 0%; transition: width 0.3s; }
-    .timer-box {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 14px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .timer-display { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-    .btn-group { display: flex; gap: 6px; flex-wrap: wrap; }
-    button {
-      border: none;
-      border-radius: 8px;
-      padding: 8px 12px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      cursor: pointer;
-      color: #fff;
-      background: var(--primary);
-      transition: opacity 0.2s;
-    }
-    button:hover { opacity: 0.9; }
-    button.secondary { background: #334155; }
-    button.success { background: var(--success); }
-    button.danger { background: var(--danger); }
-    .tabs { display: flex; gap: 8px; margin-bottom: 12px; overflow-x: auto; padding-bottom: 4px; }
-    .tab { background: var(--card); border: 1px solid var(--border); color: var(--muted); padding: 8px 14px; border-radius: 8px; white-space: nowrap; }
-    .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .search-box {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--text);
-      margin-bottom: 12px;
-      font-size: 0.88rem;
-    }
-    .module-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      margin-bottom: 10px;
-      overflow: hidden;
-    }
-    .module-header {
-      padding: 12px 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      cursor: pointer;
-      background: #172033;
-    }
-    .module-title { font-size: 0.9rem; font-weight: 700; }
-    .module-meta { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
-    .module-body { display: none; padding: 8px 12px; border-top: 1px solid var(--border); }
-    .module-card.open .module-body { display: block; }
-    .topic-item {
-      padding: 10px 0;
-      border-bottom: 1px solid #263244;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .topic-item:last-child { border-bottom: none; }
-    .topic-row { display: flex; align-items: flex-start; gap: 10px; }
-    .topic-row input[type="checkbox"] { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--success); flex-shrink: 0; }
-    .topic-text { font-size: 0.84rem; line-height: 1.35; flex: 1; }
-    .topic-text.done { text-decoration: line-through; color: var(--muted); }
-    .topic-controls { display: flex; flex-wrap: wrap; gap: 6px; padding-left: 28px; align-items: center; }
-    .pill-btn {
-      font-size: 0.7rem;
-      padding: 4px 8px;
-      border-radius: 6px;
-      background: #0f172a;
-      color: var(--muted);
-      border: 1px solid var(--border);
-    }
-    .pill-btn.active { background: var(--warning); color: #000; border-color: var(--warning); }
-    .q-input {
-      width: 52px;
-      padding: 3px 6px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: #0f172a;
-      color: var(--text);
-      font-size: 0.72rem;
-      text-align: center;
-    }
-    .q-label { font-size: 0.7rem; color: var(--muted); }
-    .footer-actions { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
-
-    /* Custom Modal / Toast (substitui alert/confirm) */
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(11, 17, 32, 0.75);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 999;
-      padding: 16px;
-    }
-    .modal-overlay.show { display: flex; }
-    .modal-box {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 20px;
-      max-width: 360px;
-      width: 100%;
-      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.4);
-    }
-    .modal-message { font-size: 0.9rem; line-height: 1.45; margin-bottom: 16px; }
-    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
-    .toast {
-      position: fixed;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #0b1120;
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 10px 18px;
-      border-radius: 999px;
-      font-size: 0.82rem;
-      font-weight: 600;
-      z-index: 1000;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.25s;
-    }
-    .toast.show { opacity: 1; }
-
-    /* Barra de navegação inferior fixa (estilo APK) */
-    .bottom-nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      height: 64px;
-      background: #0b1120;
-      border-top: 1px solid var(--border);
-      display: flex;
-      justify-content: space-around;
-      align-items: center;
-      z-index: 200;
-      padding-bottom: env(safe-area-inset-bottom);
-    }
-    .nav-item {
-      background: transparent;
-      color: var(--muted);
-      border: none;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      font-size: 0.7rem;
-      font-weight: 600;
-      padding: 6px 12px;
-      flex: 1;
-      height: 100%;
-      border-radius: 0;
-    }
-    .nav-item.active {
-      color: var(--primary);
-    }
-    .nav-item svg {
-      width: 22px;
-      height: 22px;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-    .hidden { display: none !important; }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#0a0e1a" />
+<title>App de Estudos DPDF - Banco de Dados</title>
+<style>
+:root{--bg:#0a0e1a;--surface:rgba(255,255,255,.045);--surface-2:rgba(255,255,255,.08);--line:rgba(255,255,255,.09);--text:#eef1f7;--muted:#8b95ab;--gold:#d9b87a;--gold-2:#b8935a;--teal:#5fd0b0;--rose:#f08a8a;--blue:#7aa2f7;
+--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{color-scheme:dark}
+body{font-family:var(--sans);color:var(--text);line-height:1.4;min-height:100vh;padding-bottom:108px;background:radial-gradient(900px 480px at 90% -8%,rgba(217,184,122,.12),transparent 60%),radial-gradient(760px 460px at -10% 8%,rgba(122,162,247,.10),transparent 55%),var(--bg);background-attachment:fixed}
+header{position:sticky;top:0;z-index:100;padding:calc(14px + env(safe-area-inset-top)) 18px 14px;background:rgba(10,14,26,.78);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.header-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.eyebrow{font-size:.64rem;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
+h1{font-family:var(--serif);font-size:1.5rem;font-weight:600;letter-spacing:.01em;margin-top:2px}
+h2{font-family:var(--serif);font-size:1.3rem;font-weight:600;margin-bottom:14px}
+.countdown{text-align:center;padding:6px 16px;border:1px solid rgba(217,184,122,.35);border-radius:14px;background:rgba(217,184,122,.07)}
+.countdown b{display:block;font-family:var(--serif);font-size:1.5rem;color:var(--gold);line-height:1.1}
+.countdown span{font-size:.6rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.subtitle{font-size:.72rem;color:var(--muted);margin-top:9px}
+.container{max-width:760px;margin:0 auto;padding:16px}
+.card,.stat-card,.timer-box,.sim-card,.module-card{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 32px -20px rgba(0,0,0,.7)}
+.hero{display:flex;align-items:center;gap:20px;padding:20px;margin-bottom:12px}
+.ring{position:relative;width:122px;height:122px;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:8}
+.ring-bg{stroke:rgba(255,255,255,.08)}
+.ring-fg{stroke:var(--gold);stroke-linecap:round;stroke-dasharray:326.73;stroke-dashoffset:326.73;transition:stroke-dashoffset .6s ease}
+.ring-label{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring-label b{font-family:var(--serif);font-size:1.7rem;font-weight:600}
+.ring-label span{font-size:.58rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.hero-info{flex:1;min-width:0}
+.stat-label{font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.stat-value{font-family:var(--serif);font-size:1.55rem;font-weight:600;margin-top:2px}
+.goal-bar{height:5px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden;margin:9px 0 6px}
+.goal-bar i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,var(--gold-2),var(--gold));transition:width .5s}
+.stats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:12px}
+.stat-card{padding:16px}
+.stat-card .stat-label+.stat-value+.stat-label{margin-top:4px;letter-spacing:.04em;text-transform:none;font-size:.72rem}
+.timer-box{padding:18px;margin-bottom:14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px}
+.timer-display{font-family:var(--serif);font-size:2.3rem;font-weight:500;letter-spacing:.03em;font-variant-numeric:tabular-nums;margin-top:2px}
+.btn-group{display:flex;gap:8px;flex-wrap:wrap}
+button{border:1px solid transparent;border-radius:999px;padding:10px 16px;font-family:var(--sans);font-size:.78rem;font-weight:600;letter-spacing:.02em;cursor:pointer;color:#1a1306;background:linear-gradient(180deg,var(--gold),var(--gold-2));transition:transform .12s,opacity .2s}
+button:active{transform:scale(.97)}
+button.secondary{background:var(--surface-2);color:var(--text);border-color:var(--line)}
+button.success{background:rgba(95,208,176,.14);color:var(--teal);border-color:rgba(95,208,176,.35)}
+button.danger{background:rgba(240,138,138,.12);color:var(--rose);border-color:rgba(240,138,138,.35)}
+.tabs{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{background:var(--surface);border:1px solid var(--line);color:var(--muted);padding:8px 14px;border-radius:999px;white-space:nowrap;font-weight:500;font-size:.75rem}
+.tab.active{background:rgba(217,184,122,.14);border-color:rgba(217,184,122,.5);color:var(--gold)}
+.search-box,.sel{width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--text);font-family:var(--sans);font-size:.86rem;margin-bottom:12px;outline:none}
+.search-box{padding-left:42px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b95ab' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:14px center;background-size:18px}
+.search-box:focus,.sel:focus{border-color:rgba(217,184,122,.55)}
+.sel option{background:#10162a;color:var(--text)}
+.empty{color:var(--muted);font-size:.85rem;text-align:center;padding:28px 12px;line-height:1.5}
+.module-card{margin-bottom:12px;overflow:hidden;border-left:3px solid var(--gold)}
+.module-card.basicos{border-left-color:var(--blue)}
+.module-header{padding:14px 16px;display:flex;gap:12px;align-items:center;cursor:pointer}
+.mod-main{flex:1;min-width:0}
+.module-title{font-family:var(--serif);font-size:1rem;font-weight:600;line-height:1.3}
+.module-meta{font-size:.7rem;color:var(--muted);margin-top:3px}
+.mini{height:3px;border-radius:9px;background:rgba(255,255,255,.08);margin-top:10px;overflow:hidden}
+.mini i{display:block;height:100%;background:var(--teal);border-radius:9px}
+.badge{background:var(--surface-2);color:var(--text);border:1px solid var(--line);font-size:.7rem;padding:3px 10px;border-radius:999px;font-weight:600;white-space:nowrap}
+.chev{flex:none;color:var(--muted);transition:transform .25s}
+.module-card.open .chev{transform:rotate(180deg)}
+.module-body{display:none;padding:2px 16px 8px;border-top:1px solid var(--line)}
+.module-card.open .module-body{display:block}
+.topic-item{padding:13px 0;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.topic-item:last-child{border-bottom:none}
+.topic-row{display:flex;align-items:flex-start;gap:12px}
+.topic-row input[type=checkbox]{appearance:none;-webkit-appearance:none;width:20px;height:20px;margin-top:1px;border-radius:50%;border:1.5px solid rgba(255,255,255,.28);flex-shrink:0;position:relative;cursor:pointer;transition:.15s}
+.topic-row input[type=checkbox]:checked{background:var(--teal);border-color:var(--teal)}
+.topic-row input[type=checkbox]:checked::after{content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;border:solid #06281f;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.topic-text{font-size:.85rem;line-height:1.45;flex:1}
+.topic-text.done{text-decoration:line-through;color:var(--muted)}
+.topic-controls{display:flex;flex-wrap:wrap;gap:6px;padding-left:32px;align-items:center}
+.pill-btn{font-size:.68rem;padding:4px 11px;background:transparent;color:var(--muted);border:1px solid var(--line)}
+.pill-btn.active{background:rgba(217,184,122,.16);border-color:var(--gold);color:var(--gold)}
+.q-input{width:52px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--text);font-size:.72rem;text-align:center}
+.q-label{font-size:.68rem;color:var(--muted)}
+.footer-actions{display:flex;gap:8px;flex-wrap:wrap}
+.sim-filters{display:flex;gap:10px}
+.sim-filters .sel{flex:1;min-width:0}
+.sim-card{padding:20px}
+.sim-meta{font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);margin-bottom:12px}
+.sim-q{font-family:var(--serif);font-size:1.08rem;line-height:1.6;white-space:pre-line;margin-bottom:16px}
+.sim-img{display:block;max-width:100%;margin:0 auto 16px;background:#fff;border-radius:12px;padding:8px}
+.sim-alts{display:flex;flex-direction:column;gap:9px}
+.sim-alt{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--text);font-weight:400;font-size:.88rem;line-height:1.45;letter-spacing:0}
+.sim-alt .ltr{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:.72rem;font-weight:700;color:var(--gold)}
+.sim-alt .txt{padding-top:3px}
+.sim-alt.sel{border-color:var(--gold);background:rgba(217,184,122,.08)}
+.sim-alt.sel .ltr{background:var(--gold);color:#1a1306;border-color:var(--gold)}
+.sim-alt.ok{border-color:var(--teal);background:rgba(95,208,176,.11)}
+.sim-alt.ok .ltr{background:var(--teal);color:#06281f;border-color:var(--teal)}
+.sim-alt.err{border-color:var(--rose);background:rgba(240,138,138,.11)}
+.sim-alt.err .ltr{background:var(--rose);color:#3a0d0d;border-color:var(--rose)}
+.sim-fb{margin-top:16px;padding:14px 16px;border-radius:14px;font-size:.86rem;line-height:1.55;white-space:pre-line}
+.sim-fb.ok{background:rgba(95,208,176,.1);border:1px solid rgba(95,208,176,.35);color:#c9f3e6}
+.sim-fb.err{background:rgba(240,138,138,.1);border:1px solid rgba(240,138,138,.35);color:#fbd5d5}
+.sim-actions{display:flex;gap:10px;margin-top:18px}
+.sim-actions button{flex:1;padding:12px}
+.toast{position:fixed;bottom:98px;left:50%;transform:translateX(-50%);background:rgba(14,19,36,.95);border:1px solid var(--line);color:var(--text);padding:10px 18px;border-radius:999px;font-size:.8rem;font-weight:600;z-index:1000;opacity:0;pointer-events:none;transition:opacity .25s}
+.toast.show{opacity:1}
+.bottom-nav{position:fixed;left:0;right:0;margin:0 auto;width:calc(100% - 24px);max-width:560px;bottom:calc(10px + env(safe-area-inset-bottom));height:66px;padding:0 6px;border-radius:24px;background:rgba(14,19,36,.84);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--line);box-shadow:0 16px 40px -12px rgba(0,0,0,.75);display:flex;align-items:center;justify-content:space-around;z-index:200}
+.nav-item{background:transparent;color:var(--muted);border:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:.62rem;font-weight:600;letter-spacing:.03em;padding:0;flex:1;height:54px;border-radius:18px;margin:0 2px}
+.nav-item.active{color:var(--gold);background:rgba(217,184,122,.11)}
+.nav-item svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.hidden{display:none!important}
+@media(max-width:380px){.hero{flex-direction:column;text-align:center}}
+</style>
 </head>
 <body>
-  <!-- Cabeçalho fixo com contagem regressiva -->
-  <header>
-    <div class="header-top">
-      <h1>DPDF • Banco de Dados</h1>
-      <span class="badge" id="countdown">-- dias</span>
-    </div>
-    <div class="subtitle">Edital nº 1/2026 (Instituto ACCESS) • Prova: 21/02/2027 • Meta: 2h/dia</div>
-  </header>
+<header>
+  <div class="header-top">
+    <div><div class="eyebrow">Analista de Apoio • Banco de Dados</div><h1>Estudos DPDF</h1></div>
+    <div class="countdown"><b id="countdown-n">--</b><span>dias</span></div>
+  </div>
+  <div class="subtitle">Edital nº 1/2026 • Instituto ACCESS • Prova em 21/02/2027 • Meta: 2h/dia</div>
+</header>
 
-  <div class="container">
-    <!-- Seção: Dashboard & Cronômetro (Visível em Início) -->
-    <div id="section-home">
-      <!-- Cards de estatísticas -->
-      <div class="stats-grid">
-        <div class="stat-card">
-          <div class="stat-label">Progresso do Edital</div>
-          <div class="stat-value" id="stat-progress">0%</div>
-          <div class="progress-bar-bg"><div class="progress-bar-fill" id="progress-fill"></div></div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Tópicos Concluídos</div>
-          <div class="stat-value" id="stat-topics">0 / 0</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Rendimento em Questões</div>
-          <div class="stat-value" id="stat-accuracy">0%</div>
-          <div class="stat-label" id="stat-qcount">0 acertos / 0 feitas</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Horas Líquidas Hoje</div>
-          <div class="stat-value" id="stat-hours">0h 00m</div>
-          <div class="stat-label">Meta: 2h 00m</div>
-        </div>
+<div class="container">
+  <!-- INÍCIO -->
+  <div id="section-home">
+    <div class="card hero">
+      <div class="ring">
+        <svg viewBox="0 0 120 120"><circle class="ring-bg" cx="60" cy="60" r="52"/><circle class="ring-fg" id="ring-fg" cx="60" cy="60" r="52"/></svg>
+        <div class="ring-label"><b id="stat-progress">0%</b><span>do edital</span></div>
       </div>
-
-      <!-- Cronômetro de estudo -->
-      <div class="timer-box">
-        <div>
-          <div class="stat-label">Cronômetro de Estudo</div>
-          <div class="timer-display" id="timer">00:00:00</div>
-        </div>
-        <div class="btn-group">
-          <button id="btn-start" onclick="startTimer()">Iniciar</button>
-          <button class="secondary" onclick="pauseTimer()">Pausar</button>
-          <button class="success" onclick="saveTimer()">Salvar Tempo</button>
-          <button class="danger" onclick="resetTimer()">Zerar</button>
-        </div>
+      <div class="hero-info">
+        <div class="stat-label">Tópicos concluídos</div>
+        <div class="stat-value" id="stat-topics">0 / 0</div>
+        <div class="stat-label" style="margin-top:14px">Horas líquidas hoje</div>
+        <div class="stat-value" id="stat-hours">0h 00m</div>
+        <div class="goal-bar"><i id="goal-fill"></i></div>
+        <div class="stat-label" style="letter-spacing:.04em;text-transform:none">Meta: 2h 00m</div>
       </div>
     </div>
-
-    <!-- Seção: Edital Verticalizado -->
-    <div id="section-edital">
-      <!-- Abas de filtro -->
-      <div class="tabs">
-        <button class="tab active" onclick="setFilter('all', this)">Todos (16 módulos)</button>
-        <button class="tab" onclick="setFilter('especificos', this)">Específicos (49q • Peso 2)</button>
-        <button class="tab" onclick="setFilter('basicos', this)">Básicos (21q • Peso 1)</button>
-        <button class="tab" onclick="setFilter('pendentes', this)">Só Pendentes</button>
-      </div>
-
-      <!-- Campo de busca -->
-      <input type="text" class="search-box" id="search" placeholder="Buscar tópico no edital (ex: SQL, LGPD, ITIL, Maria da Penha)..." oninput="render()" />
-
-      <!-- Container dos módulos -->
-      <div id="modules-container"></div>
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-label">Rendimento nos tópicos</div><div class="stat-value" id="stat-accuracy">0%</div><div class="stat-label" id="stat-qcount">0 acertos / 0 feitas</div></div>
+      <div class="stat-card"><div class="stat-label">Simulado</div><div class="stat-value" id="stat-sim">0%</div><div class="stat-label" id="stat-simcount">0 acertos / 0 feitas</div></div>
     </div>
-
-    <!-- Seção: Ajustes / Backup -->
-    <div id="section-settings" class="hidden">
-      <div class="stat-card">
-        <div class="module-title" style="margin-bottom: 6px;">Backup e Dados Offline</div>
-        <div class="stat-label" style="margin-bottom: 14px;">Todos os seus dados são salvos automaticamente no navegador. Exporte um arquivo JSON para guardar ou transferir para outro aparelho.</div>
-        <div class="footer-actions" style="margin-top: 0;">
-          <button class="secondary" onclick="exportData()">Exportar Backup JSON</button>
-          <button class="secondary" onclick="document.getElementById('importFile').click()">Importar Backup</button>
-          <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)" />
-          <button class="danger" onclick="clearAll()">Resetar Tudo</button>
-        </div>
+    <div class="timer-box">
+      <div><div class="stat-label">Cronômetro de estudo</div><div class="timer-display" id="timer">00:00:00</div></div>
+      <div class="btn-group">
+        <button onclick="startTimer()">Iniciar</button>
+        <button class="secondary" onclick="pauseTimer()">Pausar</button>
+        <button class="success" onclick="saveTimer()">Salvar tempo</button>
+        <button class="danger" onclick="resetTimer()">Zerar</button>
       </div>
     </div>
   </div>
 
-  <!-- Barra de navegação inferior fixa -->
-  <nav class="bottom-nav" aria-label="Navegação Principal">
-    <button class="nav-item active" id="nav-home" onclick="switchView('home', this)">
-      <svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z"/></svg>
-      <span>Início</span>
-    </button>
-    <button class="nav-item" id="nav-edital" onclick="switchView('edital', this)">
-      <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
-      <span>Edital</span>
-    </button>
-    <button class="nav-item" id="nav-revisoes" onclick="switchView('revisoes', this)">
-      <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
-      <span>Revisões</span>
-    </button>
-    <button class="nav-item" id="nav-settings" onclick="switchView('settings', this)">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-      <span>Ajustes</span>
-    </button>
-  </nav>
+  <!-- EDITAL e REVISÕES -->
+  <div id="section-edital" class="hidden">
+    <div class="tabs" id="tabs">
+      <button class="tab active" onclick="setFilter('all',this)">Todos (16 módulos)</button>
+      <button class="tab" onclick="setFilter('especificos',this)">Específicos (49q • Peso 2)</button>
+      <button class="tab" onclick="setFilter('basicos',this)">Básicos (21q • Peso 1)</button>
+      <button class="tab" onclick="setFilter('pendentes',this)">Só Pendentes</button>
+    </div>
+    <input type="text" class="search-box" id="search" placeholder="Buscar tópico no edital (ex: SQL, LGPD, ITIL, Maria da Penha)..." oninput="render()" />
+    <div id="modules-container"></div>
+  </div>
 
-  <!-- Modal de confirmação customizado -->
-  <div class="modal-overlay" id="confirmModal">
-    <div class="modal-box">
-      <div class="modal-message" id="confirmMessage"></div>
-      <div class="modal-actions">
-        <button class="secondary" onclick="closeConfirmModal()">Cancelar</button>
-        <button class="danger" id="confirmOkBtn">Confirmar</button>
+  <!-- SIMULADO -->
+  <div id="section-simulado" class="hidden">
+    <h2>Simulado DPDF</h2>
+    <div class="sim-filters">
+      <select id="sim-filtro-aula" class="sel"><option value="todas">Todas as aulas</option></select>
+      <select id="sim-filtro-banca" class="sel"><option value="todas">Todas as bancas</option></select>
+    </div>
+    <div class="stat-label" style="font-size:.88rem;margin-bottom:12px">
+      Respondidas: <strong id="sim-total">0</strong> | Acertos: <strong id="sim-acertos">0</strong> | Aproveitamento: <strong id="sim-taxa">0%</strong>
+    </div>
+    <div class="sim-card">
+      <div class="sim-meta" id="sim-meta"></div>
+      <p class="sim-q" id="sim-enunciado"></p>
+      <img id="sim-img" class="sim-img hidden" alt="Figura da questão" />
+      <div class="sim-alts" id="sim-alternativas"></div>
+      <div class="sim-fb hidden" id="sim-feedback"></div>
+      <div class="sim-actions">
+        <button id="sim-btn-responder" onclick="responderSimulado()">Responder</button>
+        <button class="secondary" onclick="proximaQuestao()">Próxima</button>
       </div>
     </div>
   </div>
 
-  <!-- Notificação Toast -->
-  <div class="toast" id="toast"></div>
+  <!-- AJUSTES -->
+  <div id="section-settings" class="hidden">
+    <div class="stat-card">
+      <div class="module-title" style="margin-bottom:6px">Backup e Dados Offline</div>
+      <div class="stat-label" style="margin-bottom:14px">Seus dados são salvos automaticamente no aparelho. Exporte um arquivo JSON para guardar ou transferir para outro aparelho.</div>
+      <div class="footer-actions">
+        <button class="secondary" onclick="exportData()">Exportar Backup JSON</button>
+        <button class="secondary" onclick="document.getElementById('importFile').click()">Importar Backup</button>
+        <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)" />
+        <button class="danger" onclick="clearAll()">Resetar Tudo</button>
+      </div>
+    </div>
+  </div>
+</div>
 
-  <script>
-    // Conteúdo programático completo do Edital nº 1/2026 - DPDF (Banco de Dados)
-    const SYLLABUS = [
-      // CONHECIMENTOS BÁSICOS (21 questões, peso 1 = 21 pts)
-      {
-        id: "b1", group: "basicos", title: "Língua Portuguesa", info: "5 questões • Peso 1 (5,0 pts)",
-        topics: [
-          "1 Compreensão e interpretação de textos de gêneros variados.",
-          "2 Reconhecimento de tipos e gêneros textuais.",
-          "3 Domínio da ortografia oficial.",
-          "4.1 Emprego de elementos de referenciação, substituição, repetição e conectores.",
-          "4.2 Emprego de tempos e modos verbais.",
-          "5.1 Emprego das classes de palavras.",
-          "5.2 Relações de coordenação entre orações e termos da oração.",
-          "5.3 Relações de subordinação entre orações e termos da oração.",
-          "5.4 Emprego dos sinais de pontuação.",
-          "5.5 Concordância verbal e nominal.",
-          "5.6 Regência verbal e nominal.",
-          "5.7 Emprego do sinal indicativo de crase.",
-          "5.8 Colocação dos pronomes átonos.",
-          "6.1 Significação das palavras.",
-          "6.2 Substituição de palavras ou de trechos de texto.",
-          "6.3 Reorganização da estrutura de orações e de períodos do texto.",
-          "6.4 Reescrita de textos de diferentes gêneros e níveis de formalidade."
-        ]
-      },
-      {
-        id: "b2", group: "basicos", title: "LODF e LC Distrital nº 828/2010", info: "4 questões • Peso 1 (4,0 pts)",
-        topics: [
-          "1.1 Organização do Distrito Federal (LODF).",
-          "1.2 Organização dos poderes (LODF).",
-          "1.3 Administração pública (LODF).",
-          "1.4 Das funções essenciais à justiça: arts. 114 a 116 da LODF (Da Defensoria Pública).",
-          "2.1 LC 828/2010: Princípios institucionais e funções da DPDF.",
-          "2.2 LC 828/2010: Estrutura orgânica.",
-          "2.3 LC 828/2010: Assistência jurídica integral e gratuita: destinatários, direitos e atuação."
-        ]
-      },
-      {
-        id: "b3", group: "basicos", title: "Regime Jurídico dos Servidores do DF (LC 840/2011)", info: "3 questões • Peso 1 (3,0 pts)",
-        topics: [
-          "1.1 Carreiras, regime e jornada de trabalho.",
-          "1.2 Direitos.",
-          "1.3 Deveres.",
-          "1.4 Regime disciplinar."
-        ]
-      },
-      {
-        id: "b4", group: "basicos", title: "Conhecimentos do DF e Política para Mulheres", info: "2 questões • Peso 1 (2,0 pts)",
-        topics: [
-          "1 Realidade étnica, social, histórica, geográfica, cultural, política e econômica do DF e RIDE (LC 94/1998 e Dec. 7.469/2011).",
-          "2 Plano Distrital de Política para Mulheres.",
-          "3 Lei Distrital nº 7.462/2024: políticas de proteção à mulher e igualdade de gênero no DF."
-        ]
-      },
-      {
-        id: "b5", group: "basicos", title: "Lei Maria da Penha (Lei nº 11.340/2006)", info: "3 questões • Peso 1 (3,0 pts)",
-        topics: [
-          "1.1 Disposições preliminares; conceito e formas de violência doméstica e familiar.",
-          "1.2 Assistência à mulher em situação de violência doméstica e familiar.",
-          "1.3 Atendimento pela autoridade policial.",
-          "1.4 Medidas protetivas de urgência.",
-          "1.5 Atuação do Ministério Público e da Defensoria Pública; assistência judiciária.",
-          "1.6 Equipe de atendimento multidisciplinar.",
-          "1.7 Disposições finais."
-        ]
-      },
-      {
-        id: "b6", group: "basicos", title: "Noções de Informática", info: "2 questões • Peso 1 (2,0 pts)",
-        topics: [
-          "1 Sistemas operacionais e ambiente de trabalho.",
-          "2 Edição de textos, planilhas e apresentações.",
-          "3 Navegadores e correio eletrônico.",
-          "4 Organização e gerenciamento de arquivos.",
-          "5 Segurança da informação: backup, códigos maliciosos e phishing.",
-          "6 Processo administrativo eletrônico e assinatura eletrônica.",
-          "7 Noções básicas da LGPD (Lei nº 13.709/2018)."
-        ]
-      },
-      {
-        id: "b7", group: "basicos", title: "Noções de Primeiros Socorros", info: "2 questões • Peso 1 (2,0 pts)",
-        topics: [
-          "1 Princípios básicos e procedimentos iniciais em emergências.",
-          "2 Avaliação e segurança da vítima.",
-          "3 Suporte básico de vida.",
-          "4 Desmaios, engasgos, hemorragias, ferimentos, queimaduras, fraturas, convulsões, intoxicações e acidentes.",
-          "5 Acionamento dos serviços de emergência."
-        ]
-      },
+<nav class="bottom-nav" aria-label="Navegação Principal">
+  <button class="nav-item active" id="nav-home" onclick="switchView('home',this)">
+    <svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z"/></svg><span>Início</span>
+  </button>
+  <button class="nav-item" id="nav-edital" onclick="switchView('edital',this)">
+    <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Edital</span>
+  </button>
+  <button class="nav-item" id="nav-revisoes" onclick="switchView('revisoes',this)">
+    <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span>Revisões</span>
+  </button>
+  <button class="nav-item" id="nav-simulado" onclick="switchView('simulado',this)">
+    <svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span>Simulado</span>
+  </button>
+  <button class="nav-item" id="nav-settings" onclick="switchView('settings',this)">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span>Ajustes</span>
+  </button>
+</nav>
 
-      // CONHECIMENTOS ESPECÍFICOS - BANCO DE DADOS (49 questões, peso 2 = 98 pts)
-      {
-        id: "e1", group: "especificos", title: "Fundamentos e Linguagens de Bancos de Dados", info: "5 questões • Peso 2 (10,0 pts)",
-        topics: [
-          "1.1 Conceitos, características e arquitetura de bancos de dados.",
-          "1.2 Modelos de dados: conceitual, lógico e físico.",
-          "1.3 Modelo entidade-relacionamento (MER).",
-          "1.4 Modelo relacional.",
-          "1.5 Normalização e desnormalização.",
-          "1.6 Integridade referencial e restrições de integridade.",
-          "2.1 SQL: Linguagem de definição de dados (DDL).",
-          "2.2 SQL: Linguagem de manipulação de dados (DML).",
-          "2.3 SQL: Linguagem de controle de dados (DCL).",
-          "2.4 SQL: Linguagem de controle de transações (TCL).",
-          "2.5 Consultas, junções, subconsultas, funções, procedimentos armazenados, gatilhos e visões.",
-          "3.1 Transações: Propriedades ACID.",
-          "3.2 Níveis de isolamento.",
-          "3.3 Bloqueios e controle de concorrência.",
-          "3.4 Deadlocks: identificação, prevenção e tratamento.",
-          "3.5 Recuperação de transações."
-        ]
-      },
-      {
-        id: "e2", group: "especificos", title: "Administração e Segurança de Bancos de Dados", info: "6 questões • Peso 2 (12,0 pts)",
-        topics: [
-          "1.1 SGBDs: Arquitetura e componentes.",
-          "1.2 Instalação, configuração, administração, monitoramento e manutenção de SGBDs.",
-          "1.3 Gerenciamento de instâncias, bancos de dados, arquivos de dados e de log.",
-          "1.4 Gerenciamento de memória, processamento, armazenamento e I/O.",
-          "1.5 Atualizações, patches, releases, upgrades e downgrades.",
-          "2.1 Estruturas de armazenamento: Arquivos de dados e de log.",
-          "2.2 Índices: conceitos, tipos, criação, manutenção e utilização.",
-                    "2.2 Índices: conceitos, tipos, criação, manutenção e utilização.",
-          "2.3 Particionamento de dados.",
-          "2.4 Gerenciamento de espaço e capacidade.",
-          "3.1 Segurança: Autenticação e autorização.",
-          "3.2 Usuários, grupos, perfis, papéis e privilégios.",
-          "3.3 Princípio do menor privilégio.",
-          "3.4 Criptografia de dados em repouso e em trânsito.",
-          "3.5 Auditoria e rastreabilidade de acessos e operações.",
-          "3.6 Proteção e mascaramento de dados."
-        ]
-      },
-      {
-        id: "e3", group: "especificos", title: "Disponibilidade, Recuperação e Desempenho de BDs", info: "6 questões • Peso 2 (12,0 pts)",
-        topics: [
-          "1.1 Conceitos, tipos e estratégias de backup.",
-          "1.2 Backup completo, diferencial e incremental.",
-          "1.3 Recuperação e restauração de bancos de dados.",
-          "1.4 Testes e validação de restauração.",
-          "1.5 Objetivo de ponto de recuperação (RPO) e de tempo de recuperação (RTO).",
-          "1.6 Planejamento de continuidade e recuperação de desastres.",
-          "2.1 Arquiteturas de alta disponibilidade.",
-          "2.2 Clustering, redundância e balanceamento de carga.",
-          "2.3 Failover e failback.",
-          "2.4 Replicação de dados: conceitos, modelos e estratégias.",
-          "2.5 Escalabilidade vertical e horizontal.",
-          "3.1 Monitoramento de memória, CPU, discos, I/O, conexões, sessões, bloqueios e volume.",
-          "3.2 Monitoramento e análise de consultas.",
-          "3.3 Planos de execução.",
-          "3.4 Estatísticas e índices.",
-          "3.5 Identificação de gargalos.",
-          "3.6 Otimização de consultas e ajuste de desempenho (tuning).",
-          "3.7 Monitoramento de aplicações e interação entre aplicações e bancos de dados."
-        ]
-      },
-      {
-        id: "e4", group: "especificos", title: "Migração, Automação e Suporte de Bancos de Dados", info: "6 questões • Peso 2 (12,0 pts)",
-        topics: [
-          "1.1 Planejamento e execução de migrações de bancos de dados.",
-          "1.2 Importação e exportação de dados.",
-          "1.3 Migração entre versões, plataformas e ambientes.",
-          "1.4 Replicação, cópia e atualização entre produção, homologação e desenvolvimento.",
-          "1.5 Validação, consistência e integridade em processos de migração.",
-          "2.1 Automação de tarefas administrativas.",
-          "2.2 Agendamento e execução de jobs.",
-          "2.3 Monitoramento e tratamento de falhas de rotinas automatizadas.",
-          "3.1 Documentação de arquitetura, configuração, procedimentos, rotinas e controles.",
-          "3.2 Registro de mudanças e procedimentos operacionais.",
-          "3.3 Diagnóstico de problemas e suporte técnico a usuários e desenvolvedores."
-        ]
-      },
-      {
-        id: "e5", group: "especificos", title: "Bancos de Dados em Nuvem e Suporte à Decisão", info: "6 questões • Peso 2 (12,0 pts)",
-        topics: [
-          "1.1 BDs em nuvem: Conceitos e características.",
-          "1.2 Serviços gerenciados de bancos de dados.",
-          "1.3 Alta disponibilidade, escalabilidade, segurança, backup e recuperação em nuvem.",
-          "2.1 Arquitetura e aplicações de Data Warehouse.",
-          "2.2 Processos ETL e ELT.",
-          "2.3 OLAP.",
-          "2.4 Modelagem dimensional.",
-          "2.5 Técnicas de modelagem e otimização de bases multidimensionais."
-        ]
-      },
-      {
-        id: "e6", group: "especificos", title: "Bancos de Dados NoSQL", info: "5 questões • Peso 2 (10,0 pts)",
-        topics: [
-          "1.1 Conceitos, características e modelos NoSQL.",
-          "1.2 Orientados a documentos, chave-valor, colunares e orientados a grafos.",
-          "1.3 Aplicabilidade e diferenças em relação aos bancos relacionais."
-        ]
-      },
-      {
-        id: "e7", group: "especificos", title: "Arquitetura de Software", info: "6 questões • Peso 2 (12,0 pts)",
-        topics: [
-          "1 Arquitetura cliente-servidor e arquitetura em camadas.",
-          "2 Arquitetura web: servidor de aplicações, servidor web, balanceador de carga e proxy reverso.",
-          "3.1 Arquitetura orientada a serviços (SOA).",
-          "3.2 Web services.",
-          "3.3 REST e APIs RESTful.",
-          "4.1 Microsserviços: Conceitos, características e padrões de comunicação.",
-          "4.2 Persistência de dados em arquiteturas de microsserviços.",
-          "5.1 Pools de conexões.",
-          "5.2 Persistência e acesso a dados.",
-          "5.3 Mapeamento objeto-relacional (ORM).",
-          "5.4 Transações em aplicações.",
-          "6.1 Identificação e análise de gargalos de desempenho de aplicações.",
-          "6.2 Interação entre desempenho de aplicações, infraestrutura e bancos de dados.",
-          "7.1 Princípios de segurança aplicados ao acesso a bancos de dados.",
-          "7.2 Prevenção de vulnerabilidades relacionadas ao acesso e manipulação de dados.",
-          "8.1 Computação em nuvem: IaaS, PaaS e SaaS.",
-          "8.2 Arquiteturas de aplicações e bancos de dados em nuvem.",
-          "8.3 Contêineres e conceitos de orquestração de contêineres."
-        ]
-      },
-      {
-        id: "e8", group: "especificos", title: "Gestão e Governança de Tecnologia da Informação", info: "5 questões • Peso 2 (10,0 pts)",
-        topics: [
-          "1.1 PETI, PDTI e indicadores de desempenho de TI.",
-          "2.1 PMBOK 7ª edição: princípios, domínios de desempenho e conceitos fundamentais.",
-          "3.1 ITIL 4: conceitos, princípios orientadores e sistema de valor de serviço.",
-          "3.2 Gerenciamento de incidentes.",
-          "3.3 Gerenciamento de problemas.",
-          "3.4 Gerenciamento de mudanças.",
-          "3.5 Gerenciamento de configuração.",
-          "3.6 Gerenciamento de disponibilidade.",
-          "3.7 Gerenciamento de capacidade e desempenho.",
-          "3.8 Gerenciamento de continuidade de serviços de TI.",
-          "4.1 COBIT 2019: conceitos, princípios, componentes, objetivos de governança e gestão.",
-          "5.1 Segurança: Confidencialidade, integridade, disponibilidade, autenticidade e rastreabilidade.",
-          "5.2 Gestão de acessos e privilégios.",
-          "5.3 Gestão de riscos e continuidade de negócios.",
-          "6 Lei Federal nº 12.527/2011 (LAI).",
-          "7 Lei Distrital nº 4.990/2012 (LAI DF).",
-          "8.1 LGPD (Lei nº 13.709/2018): Princípios e fundamentos.",
-          "8.2 LGPD: Tratamento de dados pessoais.",
-          "8.3 LGPD: Direitos dos titulares.",
-          "8.4 LGPD: Segurança e boas práticas.",
-          "8.5 LGPD: Incidentes de segurança envolvendo dados pessoais."
-        ]
-      },
-      {
-        id: "e9", group: "especificos", title: "Fiscalização de Contratos de TI", info: "4 questões • Peso 2 (8,0 pts)",
-        topics: [
-          "1.1 Planejamento da contratação de soluções de TIC.",
-          "1.2 Seleção do fornecedor.",
-          "1.3 Gestão e fiscalização contratual.",
-          "1.4 Gerenciamento de riscos.",
-          "1.5 Acordos de níveis de serviço (SLA) e indicadores de desempenho.",
-          "2.1 Lei Federal nº 14.133/2021 (Licitações e Contratos Administrativos).",
-          "2.2 Instrução Normativa SGD/ME nº 94/2022.",
-          "2.3 Instrução Normativa SEGES/ME nº 65/2021."
-        ]
-      }
-    ];
+<div class="toast" id="toast"></div>
 
-    const STORAGE_KEY = "dpdf_bd_edital_v2";
-    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
-    if (!state.topics) state.topics = {};
-    if (!state.hoursByDay) state.hoursByDay = {};
-    let currentFilter = "all";
-    let timerInterval = null;
-    let seconds = 0;
+<script>
+// ===== Edital nº 1/2026 - DPDF (Banco de Dados) =====
+const SYLLABUS = [
+  {id:"b1",group:"basicos",title:"Língua Portuguesa",info:"5 questões • Peso 1 (5,0 pts)",topics:[
+    "1 Compreensão e interpretação de textos de gêneros variados.",
+    "2 Reconhecimento de tipos e gêneros textuais.",
+    "3 Domínio da ortografia oficial.",
+    "4.1 Emprego de elementos de referenciação, substituição, repetição e conectores.",
+    "4.2 Emprego de tempos e modos verbais.",
+    "5.1 Emprego das classes de palavras.",
+    "5.2 Relações de coordenação entre orações e termos da oração.",
+    "5.3 Relações de subordinação entre orações e termos da oração.",
+    "5.4 Emprego dos sinais de pontuação.",
+    "5.5 Concordância verbal e nominal.",
+    "5.6 Regência verbal e nominal.",
+    "5.7 Emprego do sinal indicativo de crase.",
+    "5.8 Colocação dos pronomes átonos.",
+    "6.1 Significação das palavras.",
+    "6.2 Substituição de palavras ou de trechos de texto.",
+    "6.3 Reorganização da estrutura de orações e de períodos do texto.",
+    "6.4 Reescrita de textos de diferentes gêneros e níveis de formalidade."]},
+  {id:"b2",group:"basicos",title:"LODF e LC Distrital nº 828/2010",info:"4 questões • Peso 1 (4,0 pts)",topics:[
+    "1.1 Organização do Distrito Federal (LODF).",
+    "1.2 Organização dos poderes (LODF).",
+    "1.3 Administração pública (LODF).",
+    "1.4 Das funções essenciais à justiça: arts. 114 a 116 da LODF (Da Defensoria Pública).",
+    "2.1 LC 828/2010: Princípios institucionais e funções da DPDF.",
+    "2.2 LC 828/2010: Estrutura orgânica.",
+    "2.3 LC 828/2010: Assistência jurídica integral e gratuita: destinatários, direitos e atuação."]},
+  {id:"b3",group:"basicos",title:"Regime Jurídico dos Servidores do DF (LC 840/2011)",info:"3 questões • Peso 1 (3,0 pts)",topics:[
+    "1.1 Carreiras, regime e jornada de trabalho.",
+    "1.2 Direitos.",
+    "1.3 Deveres.",
+    "1.4 Regime disciplinar."]},
+  {id:"b4",group:"basicos",title:"Conhecimentos do DF e Política para Mulheres",info:"2 questões • Peso 1 (2,0 pts)",topics:[
+    "1 Realidade étnica, social, histórica, geográfica, cultural, política e econômica do DF e RIDE (LC 94/1998 e Dec. 7.469/2011).",
+    "2 Plano Distrital de Política para Mulheres.",
+    "3 Lei Distrital nº 7.462/2024: políticas de proteção à mulher e igualdade de gênero no DF."]},
+  {id:"b5",group:"basicos",title:"Lei Maria da Penha (Lei nº 11.340/2006)",info:"3 questões • Peso 1 (3,0 pts)",topics:[
+    "1.1 Disposições preliminares; conceito e formas de violência doméstica e familiar.",
+    "1.2 Assistência à mulher em situação de violência doméstica e familiar.",
+    "1.3 Atendimento pela autoridade policial.",
+    "1.4 Medidas protetivas de urgência.",
+    "1.5 Atuação do Ministério Público e da Defensoria Pública; assistência judiciária.",
+    "1.6 Equipe de atendimento multidisciplinar.",
+    "1.7 Disposições finais."]},
+  {id:"b6",group:"basicos",title:"Noções de Informática",info:"2 questões • Peso 1 (2,0 pts)",topics:[
+    "1 Sistemas operacionais e ambiente de trabalho.",
+    "2 Edição de textos, planilhas e apresentações.",
+    "3 Navegadores e correio eletrônico.",
+    "4 Organização e gerenciamento de arquivos.",
+    "5 Segurança da informação: backup, códigos maliciosos e phishing.",
+    "6 Processo administrativo eletrônico e assinatura eletrônica.",
+    "7 Noções básicas da LGPD (Lei nº 13.709/2018)."]},
+  {id:"b7",group:"basicos",title:"Noções de Primeiros Socorros",info:"2 questões • Peso 1 (2,0 pts)",topics:[
+    "1 Princípios básicos e procedimentos iniciais em emergências.",
+    "2 Avaliação e segurança da vítima.",
+    "3 Suporte básico de vida.",
+    "4 Desmaios, engasgos, hemorragias, ferimentos, queimaduras, fraturas, convulsões, intoxicações e acidentes.",
+    "5 Acionamento dos serviços de emergência."]},
+  {id:"e1",group:"especificos",title:"Fundamentos e Linguagens de Bancos de Dados",info:"5 questões • Peso 2 (10,0 pts)",topics:[
+    "1.1 Conceitos, características e arquitetura de bancos de dados.",
+    "1.2 Modelos de dados: conceitual, lógico e físico.",
+    "1.3 Modelo entidade-relacionamento (MER).",
+    "1.4 Modelo relacional.",
+    "1.5 Normalização e desnormalização.",
+    "1.6 Integridade referencial e restrições de integridade.",
+    "2.1 SQL: Linguagem de definição de dados (DDL).",
+    "2.2 SQL: Linguagem de manipulação de dados (DML).",
+    "2.3 SQL: Linguagem de controle de dados (DCL).",
+    "2.4 SQL: Linguagem de controle de transações (TCL).",
+    "2.5 Consultas, junções, subconsultas, funções, procedimentos armazenados, gatilhos e visões.",
+    "3.1 Transações: Propriedades ACID.",
+    "3.2 Níveis de isolamento.",
+    "3.3 Bloqueios e controle de concorrência.",
+    "3.4 Deadlocks: identificação, prevenção e tratamento.",
+    "3.5 Recuperação de transações."]},
+  {id:"e2",group:"especificos",title:"Administração e Segurança de Bancos de Dados",info:"6 questões • Peso 2 (12,0 pts)",topics:[
+    "1.1 SGBDs: Arquitetura e componentes.",
+    "1.2 Instalação, configuração, administração, monitoramento e manutenção de SGBDs.",
+    "1.3 Gerenciamento de instâncias, bancos de dados, arquivos de dados e de log.",
+    "1.4 Gerenciamento de memória, processamento, armazenamento e I/O.",
+    "1.5 Atualizações, patches, releases, upgrades e downgrades.",
+    "2.1 Estruturas de armazenamento: Arquivos de dados e de log.",
+    "2.2 Índices: conceitos, tipos, criação, manutenção e utilização.",
+    "2.3 Particionamento de dados.",
+    "2.4 Gerenciamento de espaço e capacidade.",
+    "3.1 Segurança: Autenticação e autorização.",
+    "3.2 Usuários, grupos, perfis, papéis e privilégios.",
+    "3.3 Princípio do menor privilégio.",
+    "3.4 Criptografia de dados em repouso e em trânsito.",
+    "3.5 Auditoria e rastreabilidade de acessos e operações.",
+    "3.6 Proteção e mascaramento de dados."]},
+  {id:"e3",group:"especificos",title:"Disponibilidade, Recuperação e Desempenho de BDs",info:"6 questões • Peso 2 (12,0 pts)",topics:[
+    "1.1 Conceitos, tipos e estratégias de backup.",
+    "1.2 Backup completo, diferencial e incremental.",
+    "1.3 Recuperação e restauração de bancos de dados.",
+    "1.4 Testes e validação de restauração.",
+    "1.5 Objetivo de ponto de recuperação (RPO) e de tempo de recuperação (RTO).",
+    "1.6 Planejamento de continuidade e recuperação de desastres.",
+    "2.1 Arquiteturas de alta disponibilidade.",
+    "2.2 Clustering, redundância e balanceamento de carga.",
+    "2.3 Failover e failback.",
+    "2.4 Replicação de dados: conceitos, modelos e estratégias.",
+    "2.5 Escalabilidade vertical e horizontal.",
+    "3.1 Monitoramento de memória, CPU, discos, I/O, conexões, sessões, bloqueios e volume.",
+    "3.2 Monitoramento e análise de consultas.",
+    "3.3 Planos de execução.",
+    "3.4 Estatísticas e índices.",
+    "3.5 Identificação de gargalos.",
+    "3.6 Otimização de consultas e ajuste de desempenho (tuning).",
+    "3.7 Monitoramento de aplicações e interação entre aplicações e bancos de dados."]},
+  {id:"e4",group:"especificos",title:"Migração, Automação e Suporte de Bancos de Dados",info:"6 questões • Peso 2 (12,0 pts)",topics:[
+    "1.1 Planejamento e execução de migrações de bancos de dados.",
+    "1.2 Importação e exportação de dados.",
+    "1.3 Migração entre versões, plataformas e ambientes.",
+    "1.4 Replicação, cópia e atualização entre produção, homologação e desenvolvimento.",
+    "1.5 Validação, consistência e integridade em processos de migração.",
+    "2.1 Automação de tarefas administrativas.",
+    "2.2 Agendamento e execução de jobs.",
+    "2.3 Monitoramento e tratamento de falhas de rotinas automatizadas.",
+    "3.1 Documentação de arquitetura, configuração, procedimentos, rotinas e controles.",
+    "3.2 Registro de mudanças e procedimentos operacionais.",
+    "3.3 Diagnóstico de problemas e suporte técnico a usuários e desenvolvedores."]},
+  {id:"e5",group:"especificos",title:"Bancos de Dados em Nuvem e Suporte à Decisão",info:"6 questões • Peso 2 (12,0 pts)",topics:[
+    "1.1 BDs em nuvem: Conceitos e características.",
+    "1.2 Serviços gerenciados de bancos de dados.",
+    "1.3 Alta disponibilidade, escalabilidade, segurança, backup e recuperação em nuvem.",
+    "2.1 Arquitetura e aplicações de Data Warehouse.",
+    "2.2 Processos ETL e ELT.",
+    "2.3 OLAP.",
+    "2.4 Modelagem dimensional.",
+    "2.5 Técnicas de modelagem e otimização de bases multidimensionais."]},
+  {id:"e6",group:"especificos",title:"Bancos de Dados NoSQL",info:"5 questões • Peso 2 (10,0 pts)",topics:[
+    "1.1 Conceitos, características e modelos NoSQL.",
+    "1.2 Orientados a documentos, chave-valor, colunares e orientados a grafos.",
+    "1.3 Aplicabilidade e diferenças em relação aos bancos relacionais."]},
+  {id:"e7",group:"especificos",title:"Arquitetura de Software",info:"6 questões • Peso 2 (12,0 pts)",topics:[
+    "1 Arquitetura cliente-servidor e arquitetura em camadas.",
+    "2 Arquitetura web: servidor de aplicações, servidor web, balanceador de carga e proxy reverso.",
+    "3.1 Arquitetura orientada a serviços (SOA).",
+    "3.2 Web services.",
+    "3.3 REST e APIs RESTful.",
+    "4.1 Microsserviços: Conceitos, características e padrões de comunicação.",
+    "4.2 Persistência de dados em arquiteturas de microsserviços.",
+    "5.1 Pools de conexões.",
+    "5.2 Persistência e acesso a dados.",
+    "5.3 Mapeamento objeto-relacional (ORM).",
+    "5.4 Transações em aplicações.",
+    "6.1 Identificação e análise de gargalos de desempenho de aplicações.",
+    "6.2 Interação entre desempenho de aplicações, infraestrutura e bancos de dados.",
+    "7.1 Princípios de segurança aplicados ao acesso a bancos de dados.",
+    "7.2 Prevenção de vulnerabilidades relacionadas ao acesso e manipulação de dados.",
+    "8.1 Computação em nuvem: IaaS, PaaS e SaaS.",
+    "8.2 Arquiteturas de aplicações e bancos de dados em nuvem.",
+    "8.3 Contêineres e conceitos de orquestração de contêineres."]},
+  {id:"e8",group:"especificos",title:"Gestão e Governança de Tecnologia da Informação",info:"5 questões • Peso 2 (10,0 pts)",topics:[
+    "1.1 PETI, PDTI e indicadores de desempenho de TI.",
+    "2.1 PMBOK 7ª edição: princípios, domínios de desempenho e conceitos fundamentais.",
+    "3.1 ITIL 4: conceitos, princípios orientadores e sistema de valor de serviço.",
+    "3.2 Gerenciamento de incidentes.",
+    "3.3 Gerenciamento de problemas.",
+    "3.4 Gerenciamento de mudanças.",
+    "3.5 Gerenciamento de configuração.",
+    "3.6 Gerenciamento de disponibilidade.",
+    "3.7 Gerenciamento de capacidade e desempenho.",
+    "3.8 Gerenciamento de continuidade de serviços de TI.",
+    "4.1 COBIT 2019: conceitos, princípios, componentes, objetivos de governança e gestão.",
+    "5.1 Segurança: Confidencialidade, integridade, disponibilidade, autenticidade e rastreabilidade.",
+    "5.2 Gestão de acessos e privilégios.",
+    "5.3 Gestão de riscos e continuidade de negócios.",
+    "6 Lei Federal nº 12.527/2011 (LAI).",
+    "7 Lei Distrital nº 4.990/2012 (LAI DF).",
+    "8.1 LGPD (Lei nº 13.709/2018): Princípios e fundamentos.",
+    "8.2 LGPD: Tratamento de dados pessoais.",
+    "8.3 LGPD: Direitos dos titulares.",
+    "8.4 LGPD: Segurança e boas práticas.",
+    "8.5 LGPD: Incidentes de segurança envolvendo dados pessoais."]},
+  {id:"e9",group:"especificos",title:"Fiscalização de Contratos de TI",info:"4 questões • Peso 2 (8,0 pts)",topics:[
+    "1.1 Planejamento da contratação de soluções de TIC.",
+    "1.2 Seleção do fornecedor.",
+    "1.3 Gestão e fiscalização contratual.",
+    "1.4 Gerenciamento de riscos.",
+    "1.5 Acordos de níveis de serviço (SLA) e indicadores de desempenho.",
+    "2.1 Lei Federal nº 14.133/2021 (Licitações e Contratos Administrativos).",
+    "2.2 Instrução Normativa SGD/ME nº 94/2022.",
+    "2.3 Instrução Normativa SEGES/ME nº 65/2021."]}
+];
 
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      updateStats();
-    }
+// ===== Estado =====
+const STORAGE_KEY = "dpdf_bd_edital_v2";
+const $ = id => document.getElementById(id);
+const newTopic = () => ({ done: false, r1: false, r2: false, r3: false, ok: 0, tot: 0 });
 
-    function getTodayKey() {
-      return new Date().toISOString().slice(0, 10);
-    }
-
-    function updateCountdown() {
-      const exam = new Date("2027-02-21T08:00:00-03:00");
-      const now = new Date();
-      const diff = Math.ceil((exam - now) / (1000 * 60 * 60 * 24));
-      document.getElementById("countdown").textContent = diff > 0 ? `${diff} dias` : "Hoje/Passou";
-    }
-
-    function setFilter(f, btn) {
-      currentFilter = f;
-      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
-      if (btn) btn.classList.add("active");
-      render();
-    }
-
-    function toggleTopic(key) {
-      if (!state.topics[key]) state.topics[key] = { done: false, r1: false, r2: false, r3: false, ok: 0, tot: 0 };
-      state.topics[key].done = !state.topics[key].done;
-      saveState();
-      render();
-    }
-
-    function toggleRev(key, rev) {
-      if (!state.topics[key]) state.topics[key] = { done: false, r1: false, r2: false, r3: false, ok: 0, tot: 0 };
-      state.topics[key][rev] = !state.topics[key][rev];
-      saveState();
-      render();
-    }
-
-    function updateQ(key, field, val) {
-      if (!state.topics[key]) state.topics[key] = { done: false, r1: false, r2: false, r3: false, ok: 0, tot: 0 };
-      state.topics[key][field] = Math.max(0, parseInt(val || "0", 10));
-      saveState();
-    }
-
-    function updateStats() {
-      let total = 0, done = 0, ok = 0, qtot = 0;
-      SYLLABUS.forEach(m => {
-        m.topics.forEach((_, idx) => {
-          total++;
-          const t = state.topics[`${m.id}_${idx}`];
-          if (t) {
-            if (t.done) done++;
-            ok += (t.ok || 0);
-            qtot += (t.tot || 0);
-          }
-        });
-      });
-      const pct = total ? Math.round((done / total) * 100) : 0;
-      document.getElementById("stat-progress").textContent = `${pct}%`;
-      document.getElementById("progress-fill").style.width = `${pct}%`;
-      document.getElementById("stat-topics").textContent = `${done} / ${total}`;
-      const acc = qtot ? Math.round((ok / qtot) * 100) : 0;
-      document.getElementById("stat-accuracy").textContent = `${acc}%`;
-      document.getElementById("stat-qcount").textContent = `${ok} acertos / ${qtot} feitas`;
-
-      const secToday = state.hoursByDay[getTodayKey()] || 0;
-      const h = Math.floor(secToday / 3600);
-      const min = Math.floor((secToday % 3600) / 60);
-      document.getElementById("stat-hours").textContent = `${h}h ${String(min).padStart(2, "0")}m`;
-    }
-
-    function render() {
-      const container = document.getElementById("modules-container");
-      const query = document.getElementById("search").value.toLowerCase();
-      container.innerHTML = "";
-
-      SYLLABUS.forEach(m => {
-        if (currentFilter === "basicos" && m.group !== "basicos") return;
-        if (currentFilter === "especificos" && m.group !== "especificos") return;
-
-        let doneCount = 0;
-        const visibleTopics = [];
-        m.topics.forEach((txt, idx) => {
-          const key = `${m.id}_${idx}`;
-          const t = state.topics[key] || { done: false, r1: false, r2: false, r3: false, ok: 0, tot: 0 };
-          if (t.done) doneCount++;
-          if (currentFilter === "pendentes" && t.done) return;
-          if (query && !txt.toLowerCase().includes(query) && !m.title.toLowerCase().includes(query)) return;
-          visibleTopics.push({ key, txt, t });
-        });
-
-        if (visibleTopics.length === 0) return;
-
-        const card = document.createElement("div");
-        card.className = "module-card" + (query ? " open" : "");
-        const header = document.createElement("div");
-        header.className = "module-header";
-        header.onclick = () => card.classList.toggle("open");
-        header.innerHTML = `
-          <div>
-            <div class="module-title">${m.title}</div>
-            <div class="module-meta">${m.info}</div>
-          </div>
-          <span class="badge">${doneCount}/${m.topics.length}</span>
-        `;
-
-        const body = document.createElement("div");
-        body.className = "module-body";
-        visibleTopics.forEach(({ key, txt, t }) => {
-          const item = document.createElement("div");
-          item.className = "topic-item";
-          item.innerHTML = `
-            <div class="topic-row">
-              <input type="checkbox" ${t.done ? "checked" : ""} onchange="toggleTopic('${key}')" />
-              <div class="topic-text ${t.done ? "done" : ""}">${txt}</div>
-            </div>
-            <div class="topic-controls">
-              <button class="pill-btn ${t.r1 ? "active" : ""}" onclick="toggleRev('${key}','r1')">R1</button>
-              <button class="pill-btn ${t.r2 ? "active" : ""}" onclick="toggleRev('${key}','r2')">R2</button>
-              <button class="pill-btn ${t.r3 ? "active" : ""}" onclick="toggleRev('${key}','r3')">R3</button>
-              <span class="q-label">Acertos:</span>
-              <input class="q-input" type="number" min="0" value="${t.ok || 0}" onchange="updateQ('${key}','ok',this.value)" />
-              <span class="q-label">Total:</span>
-              <input class="q-input" type="number" min="0" value="${t.tot || 0}" onchange="updateQ('${key}','tot',this.value)" />
-            </div>
-          `;
-          body.appendChild(item);
-        });
-
-        card.appendChild(header);
-        card.appendChild(body);
-        container.appendChild(card);
-      });
-      updateStats();
-    }
-
-    function formatTime(s) {
-      const h = Math.floor(s / 3600);
-      const m = Math.floor((s % 3600) / 60);
-      const sec = s % 60;
-      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
-    }
-    function startTimer() {
-      if (timerInterval) return;
-      timerInterval = setInterval(() => {
-        seconds++;
-        document.getElementById("timer").textContent = formatTime(seconds);
-      }, 1000);
-    }
-    function pauseTimer() {
-      clearInterval(timerInterval);
-      timerInterval = null;
-    }
-    function saveTimer() {
-      if (seconds <= 0) return;
-      const key = getTodayKey();
-      state.hoursByDay[key] = (state.hoursByDay[key] || 0) + seconds;
-      resetTimer();
-      saveState();
-      alert("Tempo salvo no seu progresso de hoje!");
-    }
-    function resetTimer() {
-      pauseTimer();
-      seconds = 0;
-      document.getElementById("timer").textContent = "00:00:00";
-    }
-
-    function exportData() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "backup_dpdf_bd.json";
-      a.click();
-    }
-    function importData(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = ev => {
-        try {
-          state = JSON.parse(ev.target.result);
-          saveState();
-          render();
-          alert("Backup importado com sucesso!");
-        } catch { alert("Arquivo inválido."); }
-      };
-      reader.readAsText(file);
-    }
-    function clearAll() {
-      if (confirm("Tem certeza que deseja apagar todo o progresso salvo?")) {
-        localStorage.removeItem(STORAGE_KEY);
-        state = { topics: {}, hoursByDay: {} };
-        render();
-      }
-    }
-
-    updateCountdown();
-    render();
-        // --- Correção dos Menus Inferiores ---
-    function switchBottomTab(tabName, btnEl) {
-      // Atualiza o visual do botão ativo na barra inferior
-      document.querySelectorAll('.bottom-nav button, .nav-item').forEach(b => b.classList.remove('active'));
-      if (btnEl) btnEl.classList.add('active');
-
-      // Seleciona as seções da tela
-      const stats = document.querySelector('.stats-grid');
-      const timer = document.querySelector('.timer-box');
-      const tabs = document.querySelector('.tabs');
-      const search = document.getElementById('search');
-      const modules = document.getElementById('modules-container');
-      const footer = document.querySelector('.footer-actions');
-
-      // Mostra/esconde conforme a aba clicada
-      if (tabName === 'inicio') {
-        if (stats) stats.style.display = 'grid';
-        if (timer) timer.style.display = 'flex';
-        if (tabs) tabs.style.display = 'flex';
-        if (search) search.style.display = 'block';
-        if (modules) modules.style.display = 'block';
-        if (footer) footer.style.display = 'flex';
-        currentFilter = 'all';
-      } else if (tabName === 'edital') {
-        if (stats) stats.style.display = 'none';
-        if (timer) timer.style.display = 'none';
-        if (tabs) tabs.style.display = 'flex';
-        if (search) search.style.display = 'block';
-        if (modules) modules.style.display = 'block';
-        if (footer) footer.style.display = 'none';
-        currentFilter = 'all';
-      } else if (tabName === 'revisoes') {
-        if (stats) stats.style.display = 'none';
-        if (timer) timer.style.display = 'none';
-        if (tabs) tabs.style.display = 'none';
-        if (search) search.style.display = 'block';
-        if (modules) modules.style.display = 'block';
-        if (footer) footer.style.display = 'none';
-        currentFilter = 'pendentes';
-      } else if (tabName === 'ajustes') {
-        if (stats) stats.style.display = 'none';
-        if (timer) timer.style.display = 'none';
-        if (tabs) tabs.style.display = 'none';
-        if (search) search.style.display = 'none';
-        if (modules) modules.style.display = 'none';
-        if (footer) footer.style.display = 'flex';
-      }
-
-      render();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    // Conecta os cliques dos botões da barra inferior automaticamente
-    document.querySelectorAll('.bottom-nav button, .nav-item').forEach((btn) => {
-      btn.addEventListener('click', function () {
-        const txt = this.innerText.toLowerCase();
-        if (txt.includes('início') || txt.includes('inicio')) switchBottomTab('inicio', this);
-        else if (txt.includes('edital')) switchBottomTab('edital', this);
-        else if (txt.includes('revisões') || txt.includes('revisoes')) switchBottomTab('revisoes', this);
-        else if (txt.includes('ajustes')) switchBottomTab('ajustes', this);
-      });
+// Normaliza dados salvos/importados. A migração remove o tópico duplicado "2.2 Índices" (e2_7)
+// e reposiciona os tópicos seguintes do módulo e2, preservando o progresso já marcado.
+function normalizeState(s) {
+  s = (s && typeof s === "object") ? s : {};
+  if (!s.topics) s.topics = {};
+  if (!s.hoursByDay) s.hoursByDay = {};
+  if (!s.sim) s.sim = { tot: 0, ok: 0 };
+  if (!s.mig) {
+    const n = {};
+    Object.keys(s.topics).forEach(k => {
+      const m = k.match(/^e2_(\d+)$/);
+      if (!m) { n[k] = s.topics[k]; return; }
+      const i = +m[1];
+      if (i === 7) return;
+      n[i > 7 ? `e2_${i - 1}` : k] = s.topics[k];
     });
+    s.topics = n;
+    s.mig = 1;
+  }
+  return s;
+}
 
-  </script>
+let state;
+try { state = normalizeState(JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}")); }
+catch { state = normalizeState({}); }
+
+let currentFilter = "all";
+let timerInterval = null, timerBase = 0, timerStart = 0;
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+  updateStats();
+}
+
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+// Data LOCAL (toISOString usa UTC e virava o dia após as 21h em Brasília)
+function getTodayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function updateCountdown() {
+  const exam = new Date("2027-02-21T08:00:00-03:00");
+  const diff = Math.ceil((exam - new Date()) / 86400000);
+  $("countdown-n").textContent = diff > 0 ? diff : "0";
+}
+
+// ===== Navegação =====
+function switchView(view, btn) {
+  document.querySelectorAll(".nav-item").forEach(b => b.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+
+  const visible = {
+    "section-home": view === "home",
+    "section-edital": view === "edital" || view === "revisoes",
+    "section-simulado": view === "simulado",
+    "section-settings": view === "settings"
+  };
+  Object.entries(visible).forEach(([id, on]) => $(id).classList.toggle("hidden", !on));
+  $("tabs").classList.toggle("hidden", view === "revisoes");
+
+  if (view === "revisoes") {
+    currentFilter = "revisar";
+  } else if (view === "edital") {
+    currentFilter = "all";
+    document.querySelectorAll(".tab").forEach((t, i) => t.classList.toggle("active", i === 0));
+  }
+  if (view === "home" || view === "edital" || view === "revisoes") render();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  if (btn) btn.classList.add("active");
+  render();
+}
+
+// ===== Tópicos =====
+function getTopic(key) {
+  if (!state.topics[key]) state.topics[key] = newTopic();
+  return state.topics[key];
+}
+function toggleTopic(key) { const t = getTopic(key); t.done = !t.done; saveState(); render(); }
+function toggleRev(key, rev) { const t = getTopic(key); t[rev] = !t[rev]; saveState(); render(); }
+function updateQ(key, field, val) {
+  getTopic(key)[field] = Math.max(0, parseInt(val || "0", 10) || 0);
+  saveState();
+}
+
+function updateStats() {
+  let total = 0, done = 0, ok = 0, qtot = 0;
+  SYLLABUS.forEach(m => m.topics.forEach((_, idx) => {
+    total++;
+    const t = state.topics[`${m.id}_${idx}`];
+    if (t) { if (t.done) done++; ok += t.ok || 0; qtot += t.tot || 0; }
+  }));
+  const pct = total ? Math.round(done / total * 100) : 0;
+  $("stat-progress").textContent = `${pct}%`;
+  $("ring-fg").style.strokeDashoffset = 326.73 * (1 - pct / 100);
+  $("stat-topics").textContent = `${done} / ${total}`;
+  $("stat-accuracy").textContent = `${qtot ? Math.round(ok / qtot * 100) : 0}%`;
+  $("stat-qcount").textContent = `${ok} acertos / ${qtot} feitas`;
+  const sec = state.hoursByDay[getTodayKey()] || 0;
+  $("goal-fill").style.width = `${Math.min(100, sec / 7200 * 100)}%`;
+  const st = state.sim || { tot: 0, ok: 0 };
+  $("stat-sim").textContent = `${st.tot ? Math.round(st.ok / st.tot * 100) : 0}%`;
+  $("stat-simcount").textContent = `${st.ok} acertos / ${st.tot} feitas`;
+  $("stat-hours").textContent = `${Math.floor(sec / 3600)}h ${String(Math.floor(sec % 3600 / 60)).padStart(2, "0")}m`;
+}
+
+function render() {
+  const container = $("modules-container");
+  const query = $("search").value.toLowerCase();
+  container.innerHTML = "";
+
+  SYLLABUS.forEach(m => {
+    if (currentFilter === "basicos" && m.group !== "basicos") return;
+    if (currentFilter === "especificos" && m.group !== "especificos") return;
+
+    let doneCount = 0;
+    const visible = [];
+    m.topics.forEach((txt, idx) => {
+      const key = `${m.id}_${idx}`;
+      const t = state.topics[key] || newTopic();
+      if (t.done) doneCount++;
+      if (currentFilter === "pendentes" && t.done) return;
+      if (currentFilter === "revisar" && (!t.done || (t.r1 && t.r2 && t.r3))) return;
+      if (query && !txt.toLowerCase().includes(query) && !m.title.toLowerCase().includes(query)) return;
+      visible.push({ key, txt, t });
+    });
+    if (!visible.length) return;
+
+    const card = document.createElement("div");
+    card.className = "module-card " + m.group + (query ? " open" : "");
+    const header = document.createElement("div");
+    header.className = "module-header";
+    header.onclick = () => card.classList.toggle("open");
+    header.innerHTML = `<div class="mod-main"><div class="module-title">${m.title}</div><div class="module-meta">${m.info}</div><div class="mini"><i style="width:${Math.round(doneCount / m.topics.length * 100)}%"></i></div></div><span class="badge">${doneCount}/${m.topics.length}</span><svg class="chev" viewBox="0 0 24 24" width="18" height="18"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`;
+
+    const body = document.createElement("div");
+    body.className = "module-body";
+    visible.forEach(({ key, txt, t }) => {
+      const item = document.createElement("div");
+      item.className = "topic-item";
+      item.innerHTML = `
+        <div class="topic-row">
+          <input type="checkbox" ${t.done ? "checked" : ""} onchange="toggleTopic('${key}')" />
+          <div class="topic-text ${t.done ? "done" : ""}">${txt}</div>
+        </div>
+        <div class="topic-controls">
+          <button class="pill-btn ${t.r1 ? "active" : ""}" onclick="toggleRev('${key}','r1')">R1</button>
+          <button class="pill-btn ${t.r2 ? "active" : ""}" onclick="toggleRev('${key}','r2')">R2</button>
+          <button class="pill-btn ${t.r3 ? "active" : ""}" onclick="toggleRev('${key}','r3')">R3</button>
+          <span class="q-label">Acertos:</span>
+          <input class="q-input" type="number" min="0" value="${t.ok || 0}" onchange="updateQ('${key}','ok',this.value)" />
+          <span class="q-label">Total:</span>
+          <input class="q-input" type="number" min="0" value="${t.tot || 0}" onchange="updateQ('${key}','tot',this.value)" />
+        </div>`;
+      body.appendChild(item);
+    });
+    card.append(header, body);
+    container.appendChild(card);
+  });
+
+  if (!container.children.length) {
+    const msg = currentFilter === "revisar"
+      ? "Nenhuma revisão pendente. Marque tópicos como concluídos e eles aparecem aqui até completar R1, R2 e R3."
+      : "Nenhum tópico encontrado.";
+    container.innerHTML = `<div class="empty">${msg}</div>`;
+  }
+  updateStats();
+}
+
+// ===== Cronômetro (baseado em timestamp: não perde tempo com a tela bloqueada) =====
+const fmt = s => [Math.floor(s / 3600), Math.floor(s % 3600 / 60), s % 60].map(n => String(n).padStart(2, "0")).join(":");
+const elapsed = () => timerBase + (timerInterval ? Math.floor((Date.now() - timerStart) / 1000) : 0);
+const tick = () => { $("timer").textContent = fmt(elapsed()); };
+
+function startTimer() {
+  if (timerInterval) return;
+  timerStart = Date.now();
+  timerInterval = setInterval(tick, 1000);
+}
+function pauseTimer() {
+  if (!timerInterval) return;
+  timerBase = elapsed();
+  clearInterval(timerInterval);
+  timerInterval = null;
+  tick();
+}
+function resetTimer() {
+  clearInterval(timerInterval);
+  timerInterval = null;
+  timerBase = 0;
+  tick();
+}
+function saveTimer() {
+  const s = elapsed();
+  if (s <= 0) return;
+  const key = getTodayKey();
+  state.hoursByDay[key] = (state.hoursByDay[key] || 0) + s;
+  resetTimer();
+  saveState();
+  toast("Tempo salvo no seu progresso de hoje!");
+}
+
+// ===== Backup =====
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "backup_dpdf_bd.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function importData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      state = normalizeState(JSON.parse(ev.target.result));
+      saveState();
+      render();
+      renderSimStats();
+      toast("Backup importado com sucesso!");
+    } catch { toast("Arquivo inválido."); }
+    e.target.value = "";
+  };
+  reader.readAsText(file);
+}
+function clearAll() {
+  if (confirm("Tem certeza que deseja apagar todo o progresso salvo?")) {
+    try { localStorage.removeItem(STORAGE_KEY); } catch {}
+    state = normalizeState({});
+    render();
+    renderSimStats();
+    toast("Progresso apagado.");
+  }
+}
+
+// ===== Simulado =====
+let simQuestoes = [], simFiltradas = [], simIndex = 0, simSelecionada = null, simRespondeu = false;
+
+async function initSimulado() {
+  try {
+    const res = await fetch("questoes.json");
+    if (!res.ok) throw new Error(res.status);
+    simQuestoes = await res.json();
+    preencherFiltrosSimulado();
+    aplicarFiltrosSimulado();
+  } catch {
+    $("sim-enunciado").textContent = "Erro ao carregar questoes.json. Verifique se o arquivo está na pasta www/ (ao lado do index.html) e se o app está rodando por um servidor, não por file://.";
+  }
+}
+
+function preencherFiltrosSimulado() {
+  const fill = (id, values) => {
+    const sel = $(id);
+    values.forEach(v => { const o = document.createElement("option"); o.value = v; o.textContent = v; sel.appendChild(o); });
+    sel.onchange = aplicarFiltrosSimulado;
+  };
+  fill("sim-filtro-aula", [...new Set(simQuestoes.map(q => q.aula).filter(Boolean))]);
+  fill("sim-filtro-banca", [...new Set(simQuestoes.map(q => q.banca).filter(Boolean))]);
+}
+
+function aplicarFiltrosSimulado() {
+  const aula = $("sim-filtro-aula").value, banca = $("sim-filtro-banca").value;
+  simFiltradas = simQuestoes.filter(q => (aula === "todas" || q.aula === aula) && (banca === "todas" || q.banca === banca));
+  simIndex = 0;
+  renderQuestao();
+}
+
+function renderSimStats() {
+  const { tot, ok } = state.sim;
+  $("sim-total").textContent = tot;
+  $("sim-acertos").textContent = ok;
+  $("sim-taxa").textContent = `${tot ? Math.round(ok / tot * 100) : 0}%`;
+}
+
+function renderQuestao() {
+  $("sim-feedback").classList.add("hidden");
+  $("sim-img").classList.add("hidden");
+  simSelecionada = null;
+  simRespondeu = false;
+  renderSimStats();
+
+  const altDiv = $("sim-alternativas");
+  altDiv.innerHTML = "";
+  if (!simFiltradas.length) {
+    $("sim-meta").textContent = "";
+    $("sim-enunciado").textContent = "Nenhuma questão encontrada para este filtro.";
+    return;
+  }
+  const q = simFiltradas[simIndex];
+  $("sim-meta").textContent = `Questão ${simIndex + 1}/${simFiltradas.length} • ${q.banca || "—"} (${q.ano || "—"}) • ${q.orgao || "—"}${q.item ? ` • item ${q.item}` : ""}`;
+  $("sim-enunciado").textContent = q.enunciado;
+  if (q.imagem) { $("sim-img").src = q.imagem; $("sim-img").classList.remove("hidden"); }
+
+  Object.entries(q.alternativas).forEach(([letra, texto]) => {
+    const btn = document.createElement("button");
+    btn.className = "sim-alt";
+    btn.dataset.letra = letra;
+    btn.innerHTML = '<span class="ltr"></span><span class="txt"></span>';
+    btn.firstChild.textContent = letra;
+    btn.lastChild.textContent = texto;
+    btn.onclick = () => {
+      if (simRespondeu) return;
+      simSelecionada = letra;
+      document.querySelectorAll(".sim-alt").forEach(b => b.classList.toggle("sel", b === btn));
+    };
+    altDiv.appendChild(btn);
+  });
+}
+
+function responderSimulado() {
+  if (!simSelecionada || !simFiltradas.length || simRespondeu) return;
+  simRespondeu = true;
+  const q = simFiltradas[simIndex];
+  const acertou = simSelecionada === q.gabarito;
+  state.sim.tot++;
+  if (acertou) state.sim.ok++;
+  saveState();
+  renderSimStats();
+
+  document.querySelectorAll(".sim-alt").forEach(b => {
+    b.classList.remove("sel");
+    if (b.dataset.letra === q.gabarito) b.classList.add("ok");
+    else if (b.dataset.letra === simSelecionada) b.classList.add("err");
+  });
+
+  const fb = $("sim-feedback");
+  fb.className = "sim-fb " + (acertou ? "ok" : "err");
+  fb.innerHTML = `<strong>${acertou ? "Acertou!" : `Errou. Gabarito: ${q.gabarito}`}</strong><br>${q.comentario || ""}`;
+}
+
+function proximaQuestao() {
+  if (!simFiltradas.length) return;
+  simIndex = (simIndex + 1) % simFiltradas.length;
+  renderQuestao();
+}
+
+// ===== Início =====
+updateCountdown();
+saveState();            // grava a migração, se houver
+switchView("home", $("nav-home"));
+initSimulado();
+</script>
 </body>
 </html>
-
