@@ -83,6 +83,7 @@ button.danger{background:rgba(240,138,138,.12);color:var(--rose);border-color:rg
 .pill-btn.active{background:rgba(217,184,122,.16);border-color:var(--gold);color:var(--gold)}
 .q-input{width:52px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--text);font-size:.72rem;text-align:center}
 .q-label{font-size:.68rem;color:var(--muted)}
+.q-pct{font-size:.72rem;font-weight:700;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2)}
 .footer-actions{display:flex;gap:8px;flex-wrap:wrap}
 .sim-filters{display:flex;gap:10px}
 .sim-filters .sel{flex:1;min-width:0}
@@ -113,6 +114,8 @@ button.danger{background:rgba(240,138,138,.12);color:var(--rose);border-color:rg
 .sim-badge.warn{color:var(--amber);border-color:rgba(245,179,74,.35)}
 .file-banner{display:none;padding:12px 14px;border-radius:12px;border:1px solid rgba(245,179,74,.45);background:rgba(245,179,74,.12);color:#fde68a;margin-bottom:14px;font-size:.8rem}
 .file-banner.show{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.sync-box{padding:16px;margin-bottom:12px}
+.sync-box textarea{width:100%;min-height:80px;padding:10px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text);font-family:monospace;font-size:.72rem;margin-top:8px;resize:vertical}
 .toast{position:fixed;bottom:98px;left:50%;transform:translateX(-50%);background:rgba(14,19,36,.95);border:1px solid var(--line);color:var(--text);padding:10px 18px;border-radius:999px;font-size:.8rem;font-weight:600;z-index:1000;opacity:0;pointer-events:none;transition:opacity .25s}
 .toast.show{opacity:1}
 .bottom-nav{position:fixed;left:0;right:0;margin:0 auto;width:calc(100% - 24px);max-width:560px;bottom:calc(10px + env(safe-area-inset-bottom));height:66px;padding:0 6px;border-radius:24px;background:rgba(14,19,36,.84);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid var(--line);box-shadow:0 16px 40px -12px rgba(0,0,0,.75);display:flex;align-items:center;justify-content:space-around;z-index:200}
@@ -212,6 +215,15 @@ button.danger{background:rgba(240,138,138,.12);color:var(--rose);border-color:rg
 
   <!-- AJUSTES -->
   <div id="section-settings" class="hidden">
+    <div class="stat-card">
+      <div class="module-title" style="margin-bottom:6px">Sincronização PC ↔ Celular</div>
+      <div class="stat-label" style="margin-bottom:14px">Use o código abaixo para transferir o progresso entre dispositivos. Copie no PC, cole no celular (ou vice-versa) e clique em "Aplicar código".</div>
+      <div class="footer-actions">
+        <button class="secondary" onclick="gerarCodigoSync()">Gerar código de sincronização</button>
+        <button class="success" onclick="aplicarCodigoSync()">Aplicar código</button>
+      </div>
+      <textarea id="sync-code" placeholder="Cole aqui o código gerado no outro dispositivo..."></textarea>
+    </div>
     <div class="stat-card">
       <div class="module-title" style="margin-bottom:6px">Backup e Dados Offline</div>
       <div class="stat-label" style="margin-bottom:14px">Seus dados são salvos automaticamente no aparelho. Exporte um arquivo JSON para guardar ou transferir para outro aparelho.</div>
@@ -434,12 +446,10 @@ const SYLLABUS = [
     "2.3 Instrução Normativa SEGES/ME nº 65/2021."]}
 ];
 
-// ===== Constantes e helpers =====
 const STORAGE_KEY = "dpdf_bd_edital_v2";
 const SCHEMA_VERSION = 2;
 const $ = id => document.getElementById(id);
 
-// Mensagens centralizadas (facilita i18n / manutenção)
 const MESSAGES = {
   timeSaved: "Tempo salvo no seu progresso de hoje!",
   backupOk: "Backup importado com sucesso!",
@@ -453,10 +463,12 @@ const MESSAGES = {
   noReview: "Nenhuma revisão pendente. Marque tópicos como concluídos e eles aparecem aqui até completar R1, R2 e R3.",
   noTopic: "Nenhum tópico encontrado.",
   noQuestion: "Nenhuma questão encontrada para este filtro.",
-  simOffline: "Coloque o arquivo questoes.json na mesma pasta e inicie um servidor local (ex.: python -m http.server 8080) — ou selecione o arquivo acima."
+  simOffline: "Coloque o arquivo questoes.json na mesma pasta e inicie um servidor local (ex.: python -m http.server 8080) — ou selecione o arquivo acima.",
+  syncGenerated: "Código gerado! Copie e cole no outro dispositivo.",
+  syncApplied: "Código aplicado com sucesso!",
+  syncInvalid: "Código inválido."
 };
 
-// Escapa texto para uso seguro em innerHTML (evita quebra por <, >, &)
 function escapeHtml(s) {
   return String(s ?? "").replace(/[&<>"']/g, c => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -465,7 +477,6 @@ function escapeHtml(s) {
 
 const newTopic = () => ({ done: false, r1: false, r2: false, r3: false, ok: 0, tot: 0 });
 
-// ===== Estado =====
 function normalizeState(s) {
   s = (s && typeof s === "object") ? s : {};
   if (!s.topics) s.topics = {};
@@ -474,15 +485,13 @@ function normalizeState(s) {
   if (!s.simRespostas) s.simRespostas = {};
   if (!s.openModules) s.openModules = {};
   if (!s.timer) s.timer = { base: 0, start: 0, running: false };
-
-  // Migração por versão de schema
   if ((s.schema || 1) < 2) {
     const n = {};
     Object.keys(s.topics).forEach(k => {
       const m = k.match(/^e2_(\d+)$/);
       if (!m) { n[k] = s.topics[k]; return; }
       const i = +m[1];
-      if (i === 7) return; // remove duplicado
+      if (i === 7) return;
       n[i > 7 ? `e2_${i - 1}` : k] = s.topics[k];
     });
     s.topics = n;
@@ -522,7 +531,6 @@ function updateCountdown() {
   $("countdown-n").textContent = diff > 0 ? diff : "0";
 }
 
-// ===== Cálculo de estatísticas por módulo (centralizado) =====
 function calcModuleStats(m) {
   let done = 0, ok = 0, tot = 0;
   m.topics.forEach((_, idx) => {
@@ -536,11 +544,15 @@ function calcModuleStats(m) {
   return { done, ok, tot, pctAcertos, cor };
 }
 
-// ===== Navegação =====
+function corPct(pct) {
+  if (pct > 80) return "var(--teal)";
+  if (pct >= 60) return "var(--gold)";
+  return "var(--rose)";
+}
+
 function switchView(view, btn) {
   document.querySelectorAll(".nav-item").forEach(b => b.classList.remove("active"));
   if (btn) btn.classList.add("active");
-
   const visible = {
     "section-home": view === "home",
     "section-edital": view === "edital" || view === "revisoes",
@@ -549,22 +561,13 @@ function switchView(view, btn) {
   };
   Object.entries(visible).forEach(([id, on]) => $(id).classList.toggle("hidden", !on));
   $("tabs").classList.toggle("hidden", view === "revisoes");
-
-  if (view === "revisoes") {
-    currentFilter = "revisar";
-  } else if (view === "edital") {
+  if (view === "revisoes") currentFilter = "revisar";
+  else if (view === "edital") {
     currentFilter = "all";
     document.querySelectorAll(".tab").forEach((t, i) => t.classList.toggle("active", i === 0));
   }
   if (view === "home" || view === "edital" || view === "revisoes") render();
   window.scrollTo({ top: 0, behavior: "smooth" });
-
-  // Foco acessível: primeiro elemento focável da seção
-  const sec = $(`section-${view}`) || $("section-edital");
-  if (sec) {
-    const f = sec.querySelector("h2, input, button");
-    if (f && f.focus) f.focus({ preventScroll: true });
-  }
 }
 
 function setFilter(f, btn) {
@@ -574,14 +577,12 @@ function setFilter(f, btn) {
   render();
 }
 
-// Debounce para o campo de busca
 let _renderTimer = null;
 function debouncedRender() {
   clearTimeout(_renderTimer);
   _renderTimer = setTimeout(render, 180);
 }
 
-// ===== Tópicos =====
 function getTopic(key) {
   if (!state.topics[key]) state.topics[key] = newTopic();
   return state.topics[key];
@@ -652,7 +653,6 @@ function render() {
       saveState();
     };
 
-    // Cabeçalho montado com escapeHtml para segurança
     header.innerHTML = `
       <div class="mod-main">
         <div class="module-title">${escapeHtml(m.title)}</div>
@@ -666,6 +666,8 @@ function render() {
     const body = document.createElement("div");
     body.className = "module-body";
     visible.forEach(({ key, txt, t }) => {
+      const pctT = t.tot ? Math.round((t.ok || 0) / t.tot * 100) : 0;
+      const corT = corPct(pctT);
       const item = document.createElement("div");
       item.className = "topic-item";
       item.innerHTML = `
@@ -681,6 +683,7 @@ function render() {
           <input class="q-input" type="number" min="0" value="${t.ok || 0}" onblur="updateQ('${key}','ok',this.value)" />
           <span class="q-label">Total:</span>
           <input class="q-input" type="number" min="0" value="${t.tot || 0}" onblur="updateQ('${key}','tot',this.value)" />
+          <span class="q-pct" style="color:${corT};border-color:${corT}" title="${t.ok || 0} acertos / ${t.tot || 0} questões">${pctT}%</span>
         </div>`;
       body.appendChild(item);
     });
@@ -695,15 +698,13 @@ function render() {
   updateStats();
 }
 
-// ===== Cronômetro (persistente entre recargas) =====
+// ===== Cronômetro =====
 const fmt = s => [Math.floor(s / 3600), Math.floor(s % 3600 / 60), s % 60].map(n => String(n).padStart(2, "0")).join(":");
-
 function timerElapsed() {
   const t = state.timer;
   return t.base + (t.running ? Math.floor((Date.now() - t.start) / 1000) : 0);
 }
 function tick() { $("timer").textContent = fmt(timerElapsed()); }
-
 function startTimer() {
   if (state.timer.running) return;
   state.timer.start = Date.now();
@@ -739,6 +740,32 @@ function saveTimer() {
   resetTimer();
   saveState();
   toast(MESSAGES.timeSaved);
+}
+
+// ===== Sincronização PC ↔ Celular =====
+function gerarCodigoSync() {
+  const json = JSON.stringify(state);
+  const b64 = btoa(unescape(encodeURIComponent(json)));
+  $("sync-code").value = b64;
+  $("sync-code").select();
+  try { document.execCommand("copy"); } catch {}
+  toast(MESSAGES.syncGenerated);
+}
+
+function aplicarCodigoSync() {
+  const code = ($("sync-code").value || "").trim();
+  if (!code) return toast(MESSAGES.syncInvalid);
+  try {
+    const json = decodeURIComponent(escape(atob(code)));
+    state = normalizeState(JSON.parse(json));
+    saveState();
+    render();
+    renderSimStats();
+    renderSimQuestao();
+    toast(MESSAGES.syncApplied);
+  } catch {
+    toast(MESSAGES.syncInvalid);
+  }
 }
 
 // ===== Backup =====
@@ -832,7 +859,6 @@ function preencherFiltrosSimulado() {
   const fill = (id, values) => {
     const sel = $(id);
     const current = sel.value;
-    // limpa mantendo a primeira opção
     while (sel.options.length > 1) sel.remove(1);
     values.forEach(v => { const o = document.createElement("option"); o.value = v; o.textContent = v; sel.appendChild(o); });
     sel.value = values.includes(current) ? current : sel.options[0].value;
@@ -892,7 +918,6 @@ function renderSimQuestao() {
   $("sim-enunciado").textContent = q.enunciado;
   if (q.imagem) { $("sim-img").src = q.imagem; $("sim-img").classList.remove("hidden"); }
 
-  // status da questão (se já respondida antes)
   const key = q.id || String(simIndex);
   const saved = state.simRespostas[key];
   if (saved) {
@@ -939,12 +964,10 @@ function responderSimulado() {
   const acertou = simSelecionada === q.gabarito;
   state.sim.tot++;
   if (acertou) state.sim.ok++;
-
   const key = q.id || String(simIndex);
   state.simRespostas[key] = { selecionada: simSelecionada, acertou };
   saveState();
   renderSimStats();
-
   document.querySelectorAll(".sim-alt").forEach(b => {
     b.classList.remove("sel");
     if (b.dataset.letra === q.gabarito) b.classList.add("ok");
@@ -962,13 +985,8 @@ function proximaQuestao() {
 // ===== Início =====
 updateCountdown();
 saveState();
-
-// Restaura cronômetro se estava rodando
-if (state.timer && state.timer.running) {
-  timerInterval = setInterval(tick, 1000);
-}
+if (state.timer && state.timer.running) timerInterval = setInterval(tick, 1000);
 tick();
-
 switchView("home", $("nav-home"));
 initSimulado();
 </script>
